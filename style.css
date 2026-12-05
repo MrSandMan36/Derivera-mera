@@ -5,7 +5,7 @@
   --blue: #8AB8FF; --blue2: #B5D2FF; --orange: #F4A66A; --green: #74D3A4; --yellow: #F2C66D; --red: #F28B82;
   --orange-t: #F7C39B; --green-t: #9FE3C1; --yellow-t: #F5D796;
   --E: #74D3A4; --C: #8AB8FF; --A: #F4A66A;
-  --segon: #1E2C42; --segsh: none; --float: #16233A; --float2: #111C2E; --ans: #1B2A40; --handle: #E9EEF5;
+  --segon: #1E2C42; --segsh: none; --float: #16233A; --float2: #111C2E; --ans: #1B2A40; --handle: #E9EEF5; --bar: #0B1320;
   --sky1: #1B2A44; --sky2: #3A5070; --m1: #22324D; --m2: #1A2740; --m3: #111B2C; --mist: #0B1320; --haze: #9FB6D3; --star: #E9EEF5;
   --r: 18px; --font: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; --head: 'Familjen Grotesk', Inter, system-ui, sans-serif;
   color-scheme: dark;
@@ -17,14 +17,14 @@ html[data-theme="light"] {
   --blue: #2563C9; --blue2: #1A4FA8; --orange: #C2611F; --green: #1B8A5A; --yellow: #9A6B00; --red: #C23B32;
   --orange-t: #A4501A; --green-t: #17724B; --yellow-t: #7E5800;
   --E: #1B8A5A; --C: #2563C9; --A: #C2611F;
-  --segon: #FFFFFF; --segsh: 0 1px 3px rgba(20, 35, 60, .15); --float: #FFFFFF; --float2: #FFFFFF; --ans: #DDE8F8; --handle: #FFFFFF;
+  --segon: #FFFFFF; --segsh: 0 1px 3px rgba(20, 35, 60, .15); --float: #FFFFFF; --float2: #FFFFFF; --ans: #DDE8F8; --handle: #FFFFFF; --bar: #F2F5F9;
   --sky1: #B9D0EC; --sky2: #E8EFF8; --m1: #9DB1CD; --m2: #8399BA; --m3: #6F86A8; --mist: #F2F5F9; --haze: #FFFFFF; --star: transparent;
   color-scheme: light;
 }
 html[data-theme="glass"] {
   --nav: rgba(12, 20, 36, .42); --card: rgba(22, 34, 56, .40); --inner: rgba(8, 15, 28, .32); --key: rgba(255, 255, 255, .08); --keyh: rgba(255, 255, 255, .14);
   --line: rgba(255, 255, 255, .13); --line2: rgba(255, 255, 255, .22);
-  --segon: rgba(255, 255, 255, .14); --float: rgba(22, 34, 56, .62); --float2: rgba(14, 24, 42, .7); --ans: rgba(138, 184, 255, .16);
+  --segon: rgba(255, 255, 255, .14); --float: rgba(22, 34, 56, .62); --float2: rgba(14, 24, 42, .7); --ans: rgba(138, 184, 255, .16); --bar: rgba(11, 19, 32, .82);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); -webkit-text-size-adjust: 100%; }
@@ -175,6 +175,10 @@ ul.clean { list-style: none; margin: 0; padding: 0; }
 .fig svg { display: block; width: 100%; height: auto; }
 
 /* ---------- Verktyg ---------- */
+.tool .mv { display: inline-flex; gap: 2px; margin-right: -6px; }
+.tool .mv button { width: 26px; height: 26px; border-radius: 7px; border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; padding: 0; }
+.tool .mv button:hover { background: rgba(var(--fg), .08); color: var(--text); }
+.tools .tool:first-child .mv button[data-d="-1"], .tools .tool:last-child .mv button[data-d="1"] { visibility: hidden; }
 .tool { border-radius: 16px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
 .tool .th { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .timebig { font-family: var(--head); font-size: 44px; font-weight: 600; letter-spacing: .01em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -291,5 +295,18 @@ html[data-theme="glass"] .tools.open, html[data-theme="glass"] .toolbar, html[da
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 8px 30px rgba(0, 0, 0, .18);
 }
 html[data-theme="glass"] .hero svg.bg { opacity: .55; }
+
+/* Som app på hemskärmen (iPhone): håll innehållet under klockan och Dynamic Island.
+   Gäller bara i app-läget, så webbsidan ser ut som förut. */
+@media (display-mode: standalone) {
+  body::after { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bar); z-index: 45; pointer-events: none; }
+}
+@media (display-mode: standalone) and (min-width: 761px) {
+  .nav { padding-top: calc(24px + env(safe-area-inset-top)); }
+  .main { padding-top: calc(32px + env(safe-area-inset-top)); }
+}
+@media (display-mode: standalone) and (max-width: 760px) {
+  .main { padding-top: calc(18px + env(safe-area-inset-top)); }
+}
 
 @media print { .nav, .toolbar, .tools { display: none !important; } }
