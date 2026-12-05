@@ -120,7 +120,9 @@ let S = load();
 function fill(s) {
   s.v = 1; s.parts = s.parts || {}; s.tasks = s.tasks || {}; s.days = s.days || []; s.missLog = s.missLog || []; s.exams = s.exams || [];
   s.mode = s.mode || 'type';
-  s.set = Object.assign({ theme: 'dark', work: 25, brk: 5, sound: true }, s.set || {});
+  s.set = Object.assign({ theme: 'glass', work: 25, brk: 5, sound: true }, s.set || {});
+  // Frostat glas blev standard 6 dec. Den som inte själv valt tema får det nya.
+  if (!s.set.picked) s.set.theme = 'glass';
   s.examCfg = Object.assign({ len: 60, mix: [60, 30, 10], locked: true, unsolved: true, paper: false, seed: 7 }, s.examCfg || {});
   s.timer = s.timer || null; s.calc = s.calc || { expr: '', hist: [], ans: 0 };
   return s;
@@ -400,7 +402,7 @@ const ICON = {
 };
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
-const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/mer', 'mer', 'Mer'], ['#/installningar', 'inst', 'Inställningar', 'hide-m']];
+const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function shell(active, inner) {
@@ -452,8 +454,7 @@ function route() {
   if (h === '#/prov/resultat') return viewExamResult();
   if (h.startsWith('#/prov')) return viewExamSetup();
   if (h.startsWith('#/formelblad')) return viewSheet();
-  if (h.startsWith('#/mer')) return viewMore();
-  if (h.startsWith('#/installningar')) return viewSettings();
+  if (h.startsWith('#/mer') || h.startsWith('#/installningar')) return viewSettings();
   if (h.startsWith('#/klart')) return viewDone();
   return viewHome();
 }
@@ -524,7 +525,14 @@ function viewHome() {
       <span class="small muted">Timern startar med passet: ${S.set.work} min räkning, ${S.set.brk} min paus.</span></div>`;
   }
 
-  const quick = !anyGraded ? `<section class="card span2" style="border-color:rgba(138,184,255,.35)">
+  const os = S.session && S.session.kind !== 'pass' ? S.session : null;
+  const osOpen = os ? os.ids.filter((n) => taskStatus(TASK[n]) !== 'ok') : [];
+  const resume = os && osOpen.length ? `<section class="card span2" style="border-color:rgba(244,166,106,.45)">
+      <p class="eyebrow">Pågår</p><h2>${esc(os.title)}</h2>
+      <p class="soft" style="margin:0">Du har klarat ${os.ids.length - osOpen.length} av ${os.ids.length} uppgifter. Fortsätt där du slutade.</p>
+      <div class="chips">${os.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'part' : ''}" href="#/u/${n}">${n}</a>`; }).join('')}</div>
+      <div class="actions"><a class="btn primary" href="#/u/${osOpen[0]}">Fortsätt ${esc(os.title.toLowerCase())}</a><button class="btn ghost" data-act="session-end">Avsluta</button></div></section>` : '';
+  const quick = !anyGraded && !(os && os.kind === 'quick') ? `<section class="card span2" style="border-color:rgba(138,184,255,.35)">
       <p class="eyebrow">Börja här</p><h2>Kolla läget på 10 minuter</h2>
       <p class="soft" style="margin:0">Sex korta uppgifter från olika delar av kapitlet. Räkna på papper eller skriv in svaret. Efteråt vet appen var du står, och dagens pass anpassas efter det.</p>
       <div class="actions"><button class="btn primary" data-act="quick">Starta snabbkollen</button><span class="small muted">Du kan avbryta när som helst och fortsätta senare.</span></div></section>` : '';
@@ -538,7 +546,7 @@ function viewHome() {
       <div class="chips" style="margin-top:6px">${cd ? `<span class="chip blue">${cd}</span>` : '<span class="chip green">Provet är gjort</span>'}<span class="chip">${TEST.length} · räknare och formelblad</span></div>
     </div></section>
   <div class="grid">
-    ${quick}
+    ${resume}${quick}
     <section class="card span2">${passCard}</section>
     <section class="card"><div style="display:flex;justify-content:space-between"><b>Säkrade poäng</b><a class="small" href="#/karta">Karta →</a></div>
       <div style="display:grid;grid-template-columns:20px 1fr 60px;gap:10px;align-items:center;font-size:14px">${bar('E')}${bar('C')}${bar('A')}</div>
@@ -640,22 +648,31 @@ const CALC_KEYS = [
   ['0', '0'], [',', ','], ['π', 'π'], ['+', '+'], ['eˣ', 'e^(', 'f'],
   ['C', 'C', 'f'], ['⌫', 'BS', 'f'], ['Ans', 'Ans', 'f'], ['x²', '^2', 'f'], ['=', '=', 'eq']
 ];
+// Ordningen på rutorna till höger. Ändras med pilarna i varje ruta och sparas.
+function toolOrder() {
+  const all = ['timer', 'calc', 'sheet'];
+  const o = (S.set.tools || []).filter((k) => all.includes(k));
+  return [...o, ...all.filter((k) => !o.includes(k))];
+}
 function toolsHtml(opts = {}) {
   const locked = opts.locked;
   const c = S.calc;
-  return `<div class="sheet-back" data-act="tools-close"></div><aside class="tools" id="tools" aria-label="Verktyg">
-  <section class="tool" id="tool-timer"><div class="th"><b>Timer</b><span class="small muted" data-timer-label>${timerLabel()}</span></div>
+  const mv = (name) => `<span class="mv"><button type="button" data-act="tool-move" data-d="-1" aria-label="Flytta ${name} uppåt" title="Flytta upp">↑</button><button type="button" data-act="tool-move" data-d="1" aria-label="Flytta ${name} nedåt" title="Flytta ned">↓</button></span>`;
+  const box = {};
+  box.timer = `<section class="tool" id="tool-timer" data-tool="timer"><div class="th"><b>Timer</b><span class="small muted" data-timer-label style="margin-left:auto">${timerLabel()}</span>${mv('timern')}</div>
     <div class="timebig" data-timer>${fmtTime(WORK())}</div><div class="bar" style="height:6px"><i data-timer-bar style="width:0%;background:var(--orange)"></i></div>
     <div class="actions"><button class="btn small" data-act="timer-toggle" data-timer-btn>Starta ${S.set.work} min</button>${opts.exam ? '' : '<button class="btn small ghost" data-act="timer-reset">Nollställ</button>'}</div>
-    <span class="small muted">${opts.exam ? 'Provtiden räknas ner. Du kan pausa om du blir avbruten.' : `Räkna i ${S.set.work} min, vila i ${S.set.brk}. Timern startar av sig själv när du startar dagens pass.`}</span></section>
-  <section class="tool" id="tool-calc"><div class="th"><b>Räknare</b><span class="chip">Radianer</span></div>
+    <span class="small muted">${opts.exam ? 'Provtiden räknas ner. Du kan pausa om du blir avbruten.' : `Räkna i ${S.set.work} min, vila i ${S.set.brk}. Timern startar av sig själv när du startar dagens pass.`}</span></section>`;
+  box.calc = `<section class="tool" id="tool-calc" data-tool="calc"><div class="th"><b>Räknare</b><span class="chip" style="margin-left:auto">Radianer</span>${mv('räknaren')}</div>
     ${locked ? '<div class="locked">Räknaren är låst i den här delen, som på Del A.</div>' : `
     <div class="calc-disp"><div class="calc-hist">${c.hist.slice(-2).map((h) => esc(h)).join('<br>')}</div>
       <input id="calc-in" value="${esc(c.expr)}" placeholder="t.ex. (1-ln(e))/e^2" aria-label="Räknarens uttryck" autocomplete="off" spellcheck="false" inputmode="decimal">
       <div class="res" id="calc-res" aria-live="polite"></div></div>
-    <div class="keys">${CALC_KEYS.map(([l, v, cl]) => `<button type="button" class="${cl || ''}" data-act="key" data-v="${esc(v)}" aria-label="${esc(l)}">${l}</button>`).join('')}</div>`}</section>
-  <section class="tool" id="tool-sheet"><div class="th"><b>Formelblad</b><a class="small" href="#/formelblad">Öppna hela</a></div>
-    ${derivTable()}<span class="small soft">${tx(CHAIN)}</span></section>
+    <div class="keys">${CALC_KEYS.map(([l, v, cl]) => `<button type="button" class="${cl || ''}" data-act="key" data-v="${esc(v)}" aria-label="${esc(l)}">${l}</button>`).join('')}</div>`}</section>`;
+  box.sheet = `<section class="tool" id="tool-sheet" data-tool="sheet"><div class="th"><b>Formelblad</b><a class="small" href="#/formelblad" style="margin-left:auto">Öppna hela</a>${mv('formelbladet')}</div>
+    ${derivTable()}<span class="small soft">${tx(CHAIN)}</span></section>`;
+  return `<div class="sheet-back" data-act="tools-close"></div><aside class="tools" id="tools" aria-label="Verktyg">
+  ${toolOrder().map((k) => box[k]).join('')}
 </aside>
 <div class="toolbar" role="toolbar" aria-label="Verktyg">
   <button data-act="tools-open" data-t="tool-timer"><b data-timer>${fmtTime(WORK())}</b>Timer</button>
@@ -1231,29 +1248,8 @@ function importCode(code) {
   S.pass = null;
   save();
 }
-function viewMore() {
-  const html = `<div class="wrap" style="max-width:860px">
-  <div><h1>Mer</h1></div>
-  <a class="card" href="#/installningar" style="flex-direction:row;align-items:center;gap:16px;text-decoration:none;color:var(--text)">${icon('inst', 24)}<span style="display:flex;flex-direction:column;gap:2px;flex:1"><b>Inställningar</b><span class="small muted">Tema (mörkt, ljust, frostat glas), timer och ljud</span></span><span aria-hidden="true">→</span></a>
-  <section class="card"><b>Flytta dina framsteg</b>
-    <p class="small soft" style="margin:0">Allt sparas bara i den här webbläsaren. Vill du fortsätta på en annan enhet, kopiera koden här och klistra in den på den andra enheten. Framstegen slås ihop.</p>
-    <textarea class="code" id="code-out" readonly aria-label="Din kod">${esc(exportCode())}</textarea>
-    <div class="actions"><button class="btn small" data-act="code-copy">Kopiera koden</button></div>
-    <label class="small muted" for="code-in">Klistra in en kod från en annan enhet</label>
-    <textarea class="code" id="code-in" placeholder="DM1-…"></textarea>
-    <div class="actions"><button class="btn small primary" data-act="code-import">Hämta in</button></div></section>
-  <section class="card"><b>Som app på mobilen</b>
-    <p class="small soft" style="margin:0">Öppna sidan i Safari (iPhone) eller Chrome (Android) och välj <b>Lägg till på hemskärmen</b>. Då öppnas den i helskärm och fungerar utan nät.</p></section>
-  <section class="card"><b>Om uppgifterna</b>
-    <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att $f'(0)=0$), 28c, 33 och 47 (ändpunkterna).</p>
-    <p class="small muted" style="margin:0">Dela bara länken med klassen. Uppgifterna får inte spridas vidare.</p></section>
-  <section class="card"><b>Börja om</b><p class="small soft" style="margin:0">Tar bort alla dina framsteg på den här enheten.</p><div class="actions"><button class="btn small" data-act="reset">Nollställ allt</button></div></section>
-  </div>`;
-  render('#/mer', html, () => { $$('.card p').forEach((p) => { p.innerHTML = p.innerHTML.replace(/\$([^$]+)\$/g, (_, t) => texHtml(t)); }); });
-}
-
 /* ================= Inställningar ================= */
-const THEMES = [['dark', 'Mörkt', 'Lugnt och mörkt'], ['light', 'Ljust', 'Bra i solljus'], ['glass', 'Frostat glas', 'Frostade kort över ett bergslandskap'], ['auto', 'Som enheten', 'Mörkt eller ljust, som telefonen']];
+const THEMES = [['glass', 'Frostat glas', 'Standard. Frostade kort över ett bergslandskap'], ['dark', 'Mörkt', 'Lugnt och mörkt'], ['light', 'Ljust', 'Bra i solljus'], ['auto', 'Som enheten', 'Mörkt eller ljust, som telefonen']];
 const THEME_BAR = { dark: '#0B1320', light: '#F2F5F9', glass: '#0E1A30' };
 const sysLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 function applyTheme() {
@@ -1299,6 +1295,20 @@ function viewSettings() {
     <label class="check" style="margin-top:6px"><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}><span><b>Ljud när tiden är slut</b><br><span class="small muted">Ett kort pling när det är dags för paus och när pausen är slut.</span></span></label></section>
   <section class="card"><b>Uppgifter</b>
     <div class="setrow"><span>När du öppnar en uppgift</span>${seg('mode', [['type', 'Skriv in svaret'], ['paper', 'Räkna på papper']], S.mode)}</div></section>
+  <h2 style="margin-top:10px">Mer</h2>
+  <section class="card"><b>Flytta dina framsteg</b>
+    <p class="small soft" style="margin:0">Allt sparas bara i den här webbläsaren. Vill du fortsätta på en annan enhet, kopiera koden här och klistra in den på den andra enheten. Framstegen slås ihop.</p>
+    <textarea class="code" id="code-out" readonly aria-label="Din kod">${esc(exportCode())}</textarea>
+    <div class="actions"><button class="btn small" data-act="code-copy">Kopiera koden</button></div>
+    <label class="small muted" for="code-in">Klistra in en kod från en annan enhet</label>
+    <textarea class="code" id="code-in" placeholder="DM1-…"></textarea>
+    <div class="actions"><button class="btn small primary" data-act="code-import">Hämta in</button></div></section>
+  <section class="card"><b>Som app på mobilen</b>
+    <p class="small soft" style="margin:0">Öppna sidan i Safari (iPhone) eller Chrome (Android) och välj <b>Lägg till på hemskärmen</b>. Då öppnas den i helskärm och fungerar utan nät.</p></section>
+  <section class="card"><b>Om uppgifterna</b>
+    <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att ${texHtml("f'(0)=0")}), 28c, 33 och 47 (ändpunkterna).</p>
+    <p class="small muted" style="margin:0">Dela bara länken med klassen. Uppgifterna får inte spridas vidare.</p></section>
+  <section class="card"><b>Börja om</b><p class="small soft" style="margin:0">Tar bort alla dina framsteg på den här enheten.</p><div class="actions"><button class="btn small" data-act="reset">Nollställ allt</button></div></section>
   </div>`;
   render('#/installningar', html);
 }
@@ -1347,6 +1357,7 @@ document.addEventListener('click', (e) => {
       const k = el.dataset.k, v = el.dataset.v;
       if (k === 'mode') S.mode = v;
       else S.set[k] = k === 'work' || k === 'brk' ? +v : v;
+      if (k === 'theme') S.set.picked = true;
       save();
       if (k === 'theme') applyTheme();
       keepScroll = true; viewSettings();
@@ -1395,6 +1406,16 @@ document.addEventListener('click', (e) => {
       if (target) target.scrollIntoView({ block: 'start' });
       break;
     }
+    case 'session-end': if (confirm('Avsluta? Det du redan har gjort är sparat.')) { S.session = null; save(); viewHome(); } break;
+    case 'tool-move': {
+      const box = el.closest('.tool'), d = +el.dataset.d;
+      const sib = d < 0 ? box.previousElementSibling : box.nextElementSibling;
+      if (!sib || !sib.classList.contains('tool')) break;
+      if (d < 0) sib.before(box); else sib.after(box);
+      S.set.tools = $$('.tools .tool').map((t) => t.dataset.tool); save();
+      el.focus();
+      break;
+    }
     case 'tools-close': $('#tools').classList.remove('open'); el.classList.remove('open'); break;
     case 'cfg-len': S.examCfg.len = +el.dataset.v; save(); keepScroll = true; viewExamSetup(); break;
     case 'cfg-mix': S.examCfg.mix = el.dataset.v.split(',').map(Number); save(); keepScroll = true; viewExamSetup(); break;
@@ -1435,7 +1456,7 @@ document.addEventListener('click', (e) => {
     }
     case 'code-copy': copyText($('#code-out').value).then(() => toast('Koden är kopierad.')); break;
     case 'code-import':
-      try { importCode($('#code-in').value); toast('Klart! Framstegen är inhämtade.'); viewMore(); } catch (err) { toast('Koden fungerade inte. ' + (err.message || '')); }
+      try { importCode($('#code-in').value); toast('Klart! Framstegen är inhämtade.'); viewSettings(); } catch (err) { toast('Koden fungerade inte. ' + (err.message || '')); }
       break;
     case 'reset': if (confirm('Ta bort alla framsteg på den här enheten? Det går inte att ångra.')) { localStorage.removeItem(KEY); S = load(); go('#/'); } break;
   }
