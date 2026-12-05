@@ -143,9 +143,18 @@ ul.clean { list-style: none; margin: 0; padding: 0; }
 .tlayout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .tcol { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .tools { flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px; }
-/* På stor skärm scrollar verktygskolumnen för sig, så att timer, räknare och formler alltid går att nå. */
+/* På stor skärm har uppgiften och verktygen var sin kolumn som scrollar helt för sig.
+   Sidan själv står still, så verktygen rör sig bara när man scrollar just dem. */
 @media (min-width: 1100px) {
-  .tools { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--fg), .2) transparent; padding: 2px 4px 2px 2px; margin: -2px -4px -2px -2px; }
+  .main.split { height: 100vh; overflow: hidden; padding-top: 0; padding-bottom: 0; }
+  .main.split .tlayout { height: 100%; flex-wrap: nowrap; gap: 24px; }
+  .main.split .tcol, .main.split .tools { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--fg), .22) transparent; }
+  .main.split .tcol { padding: 32px 8px 64px 2px; }
+  .main.split .tools { position: static; padding: 32px 8px 32px 4px; }
+}
+@media (display-mode: standalone) and (min-width: 1100px) {
+  .main.split { padding-top: 0 !important; }
+  .main.split .tcol, .main.split .tools { padding-top: calc(32px + env(safe-area-inset-top)); }
 }
 .progress { display: flex; gap: 4px; }
 .progress i { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--fg), .1); }
@@ -350,32 +359,54 @@ html[data-theme="glass"] .updbar { -webkit-backdrop-filter: blur(22px) saturate(
 .hint .hint-touch { display: none; }
 @media (hover: none) and (pointer: coarse) { .hint .hint-kb { display: none; } .hint .hint-touch { display: inline; } }
 
-/* Utskriftsvänligt prov: ser ut som ett papper även på skärmen. */
-.printdoc { background: #FFFFFF; color: #111827; border-radius: 14px; padding: 40px 48px; max-width: 840px; margin: 0 auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); font-size: 15px; }
-.printdoc .backlink { color: #2563C9; }
-.printdoc h1 { font-size: 26px; color: #111827; }
-.printdoc h2 { font-size: 22px; margin: 0 0 12px; color: #111827; }
-.printdoc h3 { font-size: 17px; margin: 0 0 6px; color: #111827; }
+/* Utskriftsvänligt prov: svart på vitt som ett riktigt prov, även på skärmen. */
+.printdoc { background: #FFFFFF; color: #000000; border-radius: 6px; padding: 44px 52px; max-width: 840px; margin: 0 auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); font-size: 15px; line-height: 1.5; }
+.printdoc .backlink { color: #333333; }
+.printdoc h1, .printdoc h2, .printdoc h3, .printdoc b { color: #000000; }
+.printdoc h1 { font-size: 24px; }
+.printdoc h2 { font-size: 20px; margin: 0 0 10px; }
+.printdoc h3 { font-size: 16px; margin: 0; }
 .printdoc p { margin: 4px 0; }
-.ph-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; flex-wrap: wrap; border-bottom: 2px solid #111827; padding-bottom: 12px; margin-bottom: 20px; }
-.ph-head p { color: #4A5568; font-size: 14px; }
-.ph-name { font-size: 15px; white-space: nowrap; }
-.pq { padding: 14px 0; border-bottom: 1px solid #D1D5DB; }
-.pq-meta { font-weight: 400; font-size: 13px; color: #6B7280; }
+.printdoc .katex { color: #000000; }
+.pnote { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid #DDDDDD; font-size: 13px; color: #444444; }
+.pnote span { flex: 1 1 320px; }
+.ph-head { border: 1.5px solid #000000; padding: 14px 18px; margin-bottom: 22px; }
+.ph-top { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid #000000; padding-bottom: 10px; margin-bottom: 10px; }
+.ph-name { font-size: 15px; display: flex; align-items: baseline; gap: 6px; }
+.ph-line { display: inline-block; width: 200px; border-bottom: 1px solid #000000; }
+.ph-info { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; font-size: 14px; }
+.ph-info b { font-weight: 600; }
+.ph-instr { font-size: 13px; color: #333333; margin-top: 10px !important; }
+.pq { padding: 18px 0 14px; }
+.pq-row { display: flex; gap: 12px; align-items: flex-start; }
+.pq-row h3 { flex: 0 0 26px; font-size: 17px; line-height: 1.5; }
+.pq-body { flex: 1; min-width: 0; }
 .pp { margin-top: 6px; }
-.ws { border: 1px dashed #D1D5DB; border-radius: 6px; margin-top: 6px; }
-.pfig { max-width: 420px; margin: 6px 0; }
+.pp-q { display: flex; gap: 16px; align-items: baseline; justify-content: space-between; }
+.pp-q .pts { flex: 0 0 auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+.pq-sum { text-align: right; font-size: 12px; color: #555555; margin-top: 4px; }
+.ws { border: 1px solid #555555; margin-top: 6px; }
+.pfig { max-width: 440px; margin: 8px 0; }
 .pfig svg { width: 100%; height: auto; display: block; }
 .answers { margin-top: 30px; }
-.pa { padding: 8px 0; border-bottom: 1px solid #E5E7EB; display: flex; flex-direction: column; gap: 4px; }
+.pa { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1px solid #CCCCCC; }
+.pa-n { flex: 0 0 64px; font-weight: 600; }
+.pa-app { font-weight: 400; font-size: 12px; color: #555555; }
+.pa-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 
+@page { size: A4; margin: 16mm 15mm; }
 @media print {
+  /* color-scheme: dark gör annars marginalerna mörka på papperet. */
+  :root, html[data-theme] { color-scheme: light !important; }
   html, body { background: #FFFFFF !important; }
   .nav, .toolbar, .tools, .scene, .backlink, .noprint, .updbar, .toast, .sheet-back { display: none !important; }
   body::after { display: none !important; }
   .main { padding: 0 !important; }
   .printdoc { box-shadow: none; padding: 0; max-width: none; border-radius: 0; font-size: 12pt; }
-  .pq { break-inside: avoid; }
+  /* En lång uppgift får delas mellan deluppgifter, men en deluppgift och dess svarsruta hålls ihop. */
+  .pp, .pa, .ph-head, .pfig { break-inside: avoid; }
+  .pq-body > p, .pfig { break-after: avoid; }
+  .pq-sum { break-before: avoid; }
   .answers { break-before: page; }
 }
 @media print { .nav, .toolbar, .tools { display: none !important; } }

@@ -403,7 +403,7 @@ const ICON = {
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 6;
+const APP_VERSION = 8;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -421,7 +421,7 @@ function shell(active, inner) {
     <div class="navbot"><span class="ver">Version ${APP_VERSION}</span>
       <button class="navtoggle" data-act="nav-mini" aria-label="${S.set.navMini ? 'Visa hela menyn' : 'Minimera menyn'}" title="${S.set.navMini ? 'Visa hela menyn' : 'Minimera menyn'}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   </nav>
-  <main class="main" id="main">${inner}</main>
+  <main class="main ${inner.includes('class="tlayout"') ? 'split' : ''}" id="main">${inner}</main>
 </div>`;
 }
 // back: utelämnad = vanlig tillbaka-länk, false = ingen, sträng = egen länk.
@@ -435,8 +435,14 @@ function render(active, inner, after, back) {
     const i = inner.indexOf('<div class="tcol">');
     inner = i >= 0 ? inner.slice(0, i + 18) + link + inner.slice(i + 18) : inner.replace(/^(\s*<div[^>]*>)/, '$1' + link);
   }
+  // På stor skärm scrollar uppgiften och verktygen i egna kolumner. Behåll verktygens läge mellan uppgifter,
+  // och uppgiftens läge när samma vy ritas om.
+  const oldCol = $('.main.split .tcol'), oldTools = $('.main.split .tools');
+  const colTop = oldCol ? oldCol.scrollTop : 0, toolsTop = oldTools ? oldTools.scrollTop : 0;
   document.getElementById('root').innerHTML = shell(active, inner);
   if (!keepScroll) window.scrollTo(0, 0);
+  const newTools = $('.main.split .tools'); if (newTools) newTools.scrollTop = toolsTop;
+  if (keepScroll) { const c = $('.main.split .tcol'); if (c) c.scrollTop = colTop; }
   keepScroll = false;
   tick();
   if (after) after();
@@ -1218,17 +1224,35 @@ function examWeakHtml(ex) {
 function viewPrint() {
   const cfg = S.examCfg, x = pickExam(cfg);
   const tasks = x.ids.map((n) => TASK[n]);
-  const pts = (t) => { const s = lvlSum(t); return LV.filter((l) => s[l]).map((l) => `${l}${s[l]}`).join(' '); };
-  const space = (p) => Math.min(260, 50 + p.pts.length * 45);
+  // Poäng som på nationella prov: (E/C/A) för varje deluppgift.
+  const eca = (parts) => { const s = { E: 0, C: 0, A: 0 }; parts.forEach((p) => p.pts.forEach((q) => s[q.lvl]++)); return `(${s.E}/${s.C}/${s.A})`; };
+  const space = (p) => Math.min(280, 60 + p.pts.length * 50);
+  const total = x.sum.E + x.sum.C + x.sum.A;
   const html = `<div class="printdoc">
-  <div class="actions noprint" style="margin-bottom:18px"><button class="btn primary" data-act="print">Skriv ut</button><span class="small" style="color:#4A5568">Välj "Spara som PDF" om du hellre vill ha en fil. Facit kommer på en egen sida sist.</span></div>
-  <header class="ph-head"><div><h1>Övningsprov · derivata</h1><p>Matte 4, kapitel 2 · ${x.dur} min · ${x.sum.E} E-, ${x.sum.C} C- och ${x.sum.A} A-poäng · ${cfg.locked ? 'Utan räknare' : 'Räknare och formelblad tillåtna'}</p></div><div class="ph-name">Namn: ____________________</div></header>
-  ${tasks.map((t, i) => `<section class="pq"><h3>Uppgift ${i + 1} <span class="pq-meta">(nr ${t.n} i appen · ${pts(t)})</span></h3>
-    ${t.i ? `<p>${tx(t.i)}</p>` : ''}${t.fig ? `<div class="pfig">${FIG[t.fig]()}</div>` : ''}
-    ${t.parts.map((p) => `<div class="pp">${p.L || p.q ? `<p>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.q || '')}</p>` : ''}<div class="ws" style="height:${space(p)}px"></div></div>`).join('')}</section>`).join('')}
+  <div class="noprint pnote"><button class="btn primary" data-act="print">Skriv ut</button>
+    <span>Välj "Spara som PDF" om du hellre vill ha en fil. Stäng av <b>Sidhuvud och sidfot</b> i utskriftsinställningarna så slipper du datum och webbadress på sidorna. Facit kommer på en egen sida sist.</span></div>
+  <header class="ph-head">
+    <div class="ph-top"><h1>Övningsprov i Matematik 4</h1><div class="ph-name">Namn: <span class="ph-line"></span></div></div>
+    <div class="ph-info">
+      <div><b>Område:</b> Kapitel 2, derivata</div>
+      <div><b>Provtid:</b> ${x.dur} minuter</div>
+      <div><b>Hjälpmedel:</b> ${cfg.locked ? 'Formelblad. Räknare är inte tillåten.' : 'Formelblad och räknare.'}</div>
+      <div><b>Poäng:</b> Högst ${total} poäng, varav ${x.sum.E} E-poäng, ${x.sum.C} C-poäng och ${x.sum.A} A-poäng.</div>
+    </div>
+    <p class="ph-instr">Redovisa dina lösningar så att det går att följa hur du har tänkt. Poängen för varje uppgift står inom parentes som (E/C/A). Står det "Endast svar krävs" räcker det med svaret.</p>
+  </header>
+  ${tasks.map((t, i) => {
+    const one = t.parts.length === 1 && !t.parts[0].L;
+    return `<section class="pq">
+    <div class="pq-row"><h3>${i + 1}.</h3><div class="pq-body">
+      ${t.i ? `<p>${tx(t.i)}</p>` : ''}${t.fig ? `<div class="pfig">${FIG[t.fig]()}</div>` : ''}
+      ${t.parts.map((p) => `<div class="pp"><div class="pp-q"><p>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.q || '')}</p><span class="pts">${eca([p])}</span></div><div class="ws" style="height:${space(p)}px"></div></div>`).join('')}
+    </div></div>${one ? '' : `<div class="pq-sum">Uppgift ${i + 1}: ${eca(t.parts)}</div>`}</section>`;
+  }).join('')}
   <section class="answers"><h2>Facit</h2>
-    ${tasks.map((t, i) => `<div class="pa"><b>Uppgift ${i + 1}</b> <span class="pq-meta">(nr ${t.n})</span>${t.parts.map((p) => `<div>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.a)}</div>`).join('')}</div>`).join('')}
-    <p class="pq-meta">Lösningar steg för steg finns i appen under varje uppgift.</p></section>
+    <p class="ph-instr">Bara svaren. Lösningar steg för steg finns i appen. Siffran inom hakparentes är uppgiftens nummer i appen.</p>
+    ${tasks.map((t, i) => `<div class="pa"><div class="pa-n">${i + 1}. <span class="pa-app">[${t.n}]</span></div><div class="pa-body">${t.parts.map((p) => `<div>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.a)}</div>`).join('')}</div></div>`).join('')}
+  </section>
   </div>`;
   render('#/prov', html);
 }
