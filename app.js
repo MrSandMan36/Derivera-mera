@@ -402,20 +402,24 @@ const ICON = {
 };
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
+// Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
+const APP_VERSION = 6;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function shell(active, inner) {
   const st = streak();
-  return `<div class="app">
+  return `<div class="app ${S.set.navMini ? 'mini' : ''}">
   <nav class="nav" aria-label="Huvudmeny">
-    <a class="brand" href="#/">${LOGO}<span>Derivera mera</span></a>
-    ${NAV.map(([h, ic, t, cl]) => `<a class="item ${cl || ''}" href="${h}" ${active === h ? 'aria-current="page"' : ''}>${icon(ic)}${t}</a>`).join('')}
+    <a class="brand" href="#/" title="Derivera mera">${LOGO}<span>Derivera mera</span></a>
+    ${NAV.map(([h, ic, t, cl]) => `<a class="item ${cl || ''}" href="${h}" title="${t}" ${active === h ? 'aria-current="page"' : ''}>${icon(ic)}<span class="lbl">${t}</span></a>`).join('')}
     <div class="foot">
       <span class="small muted">Prov</span>
       <b class="h" style="font-size:17px">${esc(TEST.label.replace(' kl ', ', '))}</b>
       ${st ? `<span class="small soft">${st} ${st === 1 ? 'dag' : 'dagar'} i rad</span>` : '<span class="small muted">Plugga i dag så börjar din streak.</span>'}
     </div>
+    <div class="navbot"><span class="ver">Version ${APP_VERSION}</span>
+      <button class="navtoggle" data-act="nav-mini" aria-label="${S.set.navMini ? 'Visa hela menyn' : 'Minimera menyn'}" title="${S.set.navMini ? 'Visa hela menyn' : 'Minimera menyn'}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   </nav>
   <main class="main" id="main">${inner}</main>
 </div>`;
@@ -452,6 +456,7 @@ function route() {
   if (h.startsWith('#/uppgifter')) return viewList();
   if (h === '#/prov/kor') return viewExamRun();
   if (h === '#/prov/resultat') return viewExamResult();
+  if (h === '#/prov/utskrift') return viewPrint();
   if (h.startsWith('#/prov')) return viewExamSetup();
   if (h.startsWith('#/formelblad')) return viewSheet();
   if (h.startsWith('#/mer') || h.startsWith('#/installningar')) return viewSettings();
@@ -751,9 +756,10 @@ function viewTask(n) {
       <button class="btn small" data-act="copy-ai">Kopiera för AI</button>
       <button class="btn small ${ts.flag ? 'primary' : ''}" data-act="flag">${ts.flag ? 'Flaggad som osäker' : 'Flagga som osäker'}</button>
       <span class="sp"></span>
-      ${prev != null ? `<a class="btn small" href="#/u/${prev}">← Uppg ${prev}</a>` : ''}
-      ${next != null ? `<a class="btn small primary" href="#/u/${next}">Uppg ${next} →</a>` : sess ? '<a class="btn small primary" href="#/klart">Avsluta passet</a>' : ''}
+      ${prev != null ? `<a class="btn small" href="#/u/${prev}" data-nav="prev">← Uppg ${prev}</a>` : ''}
+      ${next != null ? `<a class="btn small primary" href="#/u/${next}" data-nav="next">Uppg ${next} →</a>` : sess ? '<a class="btn small primary" href="#/klart">Avsluta passet</a>' : ''}
     </div>
+    <p class="small muted hint"><span class="hint-kb">Tangentbord: Enter kontrollerar svaret, ← och → byter uppgift.</span><span class="hint-touch">Svep åt vänster eller höger för att byta uppgift.</span></p>
   </div>
   ${toolsHtml()}
 </div>`;
@@ -1012,7 +1018,7 @@ function viewExamSetup() {
       <label class="check"><input type="checkbox" data-act="cfg" data-k="locked" ${cfg.locked ? 'checked' : ''}><span><b>Utan räknare</b><br><span class="small muted">Räknaren i appen är låst. Övningsprovet är skrivet som en Del A, utan digitala verktyg.</span></span></label>
       <label class="check"><input type="checkbox" data-act="cfg" data-k="unsolved" ${cfg.unsolved ? 'checked' : ''}><span><b>Bara uppgifter jag inte har klarat</b><br><span class="small muted">Annars blandas alla. Dubbletter som 12 och 36 räknas som en.</span></span></label>
       <label class="check"><input type="checkbox" data-act="cfg" data-k="paper" ${cfg.paper ? 'checked' : ''}><span><b>Bara papper</b><br><span class="small muted">Inga rutor att skriva i. Du bedömer dig själv mot lärarens mall efteråt.</span></span></label>
-      <div class="actions" style="padding-top:14px;border-top:1px solid var(--line)"><button class="btn primary" data-act="exam-start">Starta provet</button><button class="btn ghost" data-act="cfg-seed">Blanda nya uppgifter</button><span class="small muted">Du kan pausa och fortsätta senare.</span></div>
+      <div class="actions" style="padding-top:14px;border-top:1px solid var(--line)"><button class="btn primary" data-act="exam-start">Starta provet</button><a class="btn" href="#/prov/utskrift">Skriv ut provet</a><button class="btn ghost" data-act="cfg-seed">Blanda nya uppgifter</button><span class="small muted">Du kan pausa och fortsätta senare.</span></div>
     </section>
     <aside style="flex:2 1 300px;display:flex;flex-direction:column;gap:16px">
       <section class="card"><p class="eyebrow">Ditt prov</p><div id="mixsum">${mixSummary(cfg)}</div></section>
@@ -1122,8 +1128,9 @@ function viewExamRun() {
       <div>${partsHtml}</div>
     </section>
     <div class="actions"><button class="btn small" data-act="ex-flag">${ex.flags[n] ? 'Avmarkera' : 'Markera för att titta igen'}</button><span class="sp"></span>
-      ${ex.i > 0 ? '<button class="btn small" data-act="ex-step" data-d="-1">← Föregående</button>' : ''}
-      ${ex.i < ex.ids.length - 1 ? '<button class="btn small primary" data-act="ex-step" data-d="1">Nästa →</button>' : '<button class="btn small primary" data-act="exam-submit">Lämna in</button>'}</div>
+      ${ex.i > 0 ? '<button class="btn small" data-act="ex-step" data-d="-1" data-nav="prev">← Föregående</button>' : ''}
+      ${ex.i < ex.ids.length - 1 ? '<button class="btn small primary" data-act="ex-step" data-d="1" data-nav="next">Nästa →</button>' : '<button class="btn small primary" data-act="exam-submit">Lämna in</button>'}</div>
+    <p class="small muted hint"><span class="hint-kb">Tangentbord: ← och → byter uppgift.</span><span class="hint-touch">Svep åt vänster eller höger för att byta uppgift.</span></p>
   </div>
   ${toolsHtml({ locked: ex.cfg.locked, exam: true })}
 </div>`;
@@ -1185,7 +1192,44 @@ function viewExamResult() {
     <p class="soft" style="margin:0">${ex.saved ? 'Resultatet är sparat. Uppgifter du missade kommer tillbaka i repetitionen.' : ex.cfg.paper ? 'Jämför din lösning med svaret och kryssa i de punkter i lärarens mall som du klarade.' : 'Rätta svar är redan ikryssade. Kolla mot lärarens mall att din lösning uppfyller punkterna, och kryssa ur det du inte visade.'}</p>
     <div style="display:flex;gap:26px;flex-wrap:wrap;align-items:baseline" id="exsum">${examSumHtml(sc, ex)}</div>
     <div class="actions">${ex.saved ? '<a class="btn primary" href="#/prov">Nytt prov</a><button class="btn" data-act="exam-redo">Räkna om det jag missade</button>' : '<button class="btn primary" data-act="exam-save">Spara resultatet</button>'}</div></section>
+  ${ex.saved ? examWeakHtml(ex) : ''}
   ${rows}</div>`;
+  render('#/prov', html);
+}
+// Vilka typer av uppgifter tappade man poäng på i provet?
+function examWeak(ex) {
+  const by = {};
+  ex.ids.forEach((n) => TASK[n].parts.forEach((p) => {
+    const b = by[p.k] || (by[p.k] = { k: p.k, got: 0, max: 0 });
+    p.pts.forEach((_, i) => { b.max++; if (ex.grade[p.id][i]) b.got++; });
+  }));
+  return Object.values(by).filter((b) => b.got < b.max).sort((a, b) => (b.max - b.got) - (a.max - a.got) || a.got / a.max - b.got / b.max);
+}
+function examWeakHtml(ex) {
+  const w = examWeak(ex);
+  if (!w.length) return `<section class="card"><b>Inga tappade poäng</b><p class="small soft" style="margin:0">Snyggt! Prova en svårare fördelning nästa gång, t.ex. mer C eller A.</p></section>`;
+  const top = w.slice(0, 3).map((b) => b.k);
+  return `<section class="card" style="gap:14px"><div><p class="eyebrow">Nästa steg</p><h2>Vad ska du öva på?</h2></div>
+    <p class="small soft" style="margin:0">Här tappade du flest poäng. Ett pass med nya uppgifter av samma typ är det snabbaste sättet att täppa till luckorna.</p>
+    <ul class="clean">${w.slice(0, 5).map((b) => `<li style="display:grid;grid-template-columns:1fr 120px 90px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span>${tx(SKILL[b.k].long)}</span><div class="bar"><i style="width:${100 * b.got / b.max}%;background:var(--blue)"></i></div><span class="small muted" style="text-align:right">${b.got} av ${b.max} p</span></li>`).join('')}</ul>
+    <div class="actions"><button class="btn primary" data-act="exam-practice" data-k="${top.join(',')}">Öva på ${top.length === 1 ? 'den här typen' : `de ${top.length} svagaste typerna`}</button></div></section>`;
+}
+// Utskriftsvänligt prov: samma uppgifter som "Ditt prov" i provläget, med facit på en egen sida.
+function viewPrint() {
+  const cfg = S.examCfg, x = pickExam(cfg);
+  const tasks = x.ids.map((n) => TASK[n]);
+  const pts = (t) => { const s = lvlSum(t); return LV.filter((l) => s[l]).map((l) => `${l}${s[l]}`).join(' '); };
+  const space = (p) => Math.min(260, 50 + p.pts.length * 45);
+  const html = `<div class="printdoc">
+  <div class="actions noprint" style="margin-bottom:18px"><button class="btn primary" data-act="print">Skriv ut</button><span class="small" style="color:#4A5568">Välj "Spara som PDF" om du hellre vill ha en fil. Facit kommer på en egen sida sist.</span></div>
+  <header class="ph-head"><div><h1>Övningsprov · derivata</h1><p>Matte 4, kapitel 2 · ${x.dur} min · ${x.sum.E} E-, ${x.sum.C} C- och ${x.sum.A} A-poäng · ${cfg.locked ? 'Utan räknare' : 'Räknare och formelblad tillåtna'}</p></div><div class="ph-name">Namn: ____________________</div></header>
+  ${tasks.map((t, i) => `<section class="pq"><h3>Uppgift ${i + 1} <span class="pq-meta">(nr ${t.n} i appen · ${pts(t)})</span></h3>
+    ${t.i ? `<p>${tx(t.i)}</p>` : ''}${t.fig ? `<div class="pfig">${FIG[t.fig]()}</div>` : ''}
+    ${t.parts.map((p) => `<div class="pp">${p.L || p.q ? `<p>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.q || '')}</p>` : ''}<div class="ws" style="height:${space(p)}px"></div></div>`).join('')}</section>`).join('')}
+  <section class="answers"><h2>Facit</h2>
+    ${tasks.map((t, i) => `<div class="pa"><b>Uppgift ${i + 1}</b> <span class="pq-meta">(nr ${t.n})</span>${t.parts.map((p) => `<div>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.a)}</div>`).join('')}</div>`).join('')}
+    <p class="pq-meta">Lösningar steg för steg finns i appen under varje uppgift.</p></section>
+  </div>`;
   render('#/prov', html);
 }
 function examSumHtml(sc, ex) {
@@ -1309,6 +1353,7 @@ function viewSettings() {
     <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att ${texHtml("f'(0)=0")}), 28c, 33 och 47 (ändpunkterna).</p>
     <p class="small muted" style="margin:0">Dela bara länken med klassen. Uppgifterna får inte spridas vidare.</p></section>
   <section class="card"><b>Börja om</b><p class="small soft" style="margin:0">Tar bort alla dina framsteg på den här enheten.</p><div class="actions"><button class="btn small" data-act="reset">Nollställ allt</button></div></section>
+  <p class="small muted" style="text-align:center;margin:0">Derivera mera · version ${APP_VERSION}</p>
   </div>`;
   render('#/installningar', html);
 }
@@ -1406,6 +1451,23 @@ document.addEventListener('click', (e) => {
       if (target) target.scrollIntoView({ block: 'start' });
       break;
     }
+    case 'nav-mini': {
+      S.set.navMini = !S.set.navMini; save();
+      $('.app').classList.toggle('mini', S.set.navMini);
+      const lab = S.set.navMini ? 'Visa hela menyn' : 'Minimera menyn';
+      el.setAttribute('aria-label', lab); el.title = lab;
+      break;
+    }
+    case 'reload': location.reload(); break;
+    case 'upd-close': el.closest('.updbar').remove(); break;
+    case 'print': window.print(); break;
+    case 'exam-practice': {
+      const ks = el.dataset.k.split(','), ex = S.exam;
+      let ids = tasksForSkills(ks, ex.ids);
+      if (ids.length < 3) ids = tasksForSkills(ks);
+      startSession('skill', 'Öva efter provet', ids.slice(0, 8), '#/prov/resultat');
+      break;
+    }
     case 'session-end': if (confirm('Avsluta? Det du redan har gjort är sparat.')) { S.session = null; save(); viewHome(); } break;
     case 'tool-move': {
       const box = el.closest('.tool'), d = +el.dataset.d;
@@ -1484,13 +1546,49 @@ document.addEventListener('keydown', (e) => {
   const el = e.target;
   if (e.key === 'Enter' && el.dataset && el.dataset.pid && el.tagName === 'INPUT') { e.preventDefault(); checkPart(el.dataset.pid); }
   if (e.key === 'Enter' && el.id === 'calc-in') { e.preventDefault(); calcEval(); }
+  // Pilarna byter uppgift, men inte när man skriver eller drar i ett reglage.
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !isTyping(el)) {
+    const b = $(`[data-nav="${e.key === 'ArrowLeft' ? 'prev' : 'next'}"]`);
+    if (b) { e.preventDefault(); b.click(); }
+  }
   if (e.key === 'Escape') { const t = $('#tools.open'); if (t) { t.classList.remove('open'); $('.sheet-back').classList.remove('open'); } }
 });
+
+function isTyping(el) {
+  return !!(el && el.closest && el.closest('input, textarea, select, [contenteditable], [role="slider"]'));
+}
+// Svep åt sidan i en uppgift eller i provet för att byta uppgift.
+let swipe = null;
+document.addEventListener('touchstart', (e) => {
+  const t = e.target;
+  if (e.touches.length !== 1 || !t.closest || !t.closest('.tcol') || t.closest('input, textarea, select, button, .mix, .exact, .fig, .navgrid, .katex-display, table')) { swipe = null; return; }
+  swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener('touchend', (e) => {
+  if (!swipe) return;
+  const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
+  const quick = Date.now() - swipe.t < 700;
+  swipe = null;
+  if (!quick || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
+  const b = $(`[data-nav="${dx > 0 ? 'prev' : 'next'}"]`);
+  if (b) b.click();
+}, { passive: true });
 
 /* ================= Start ================= */
 if (S.session && !S.session.ids.every((n) => TASK[n])) S.session = null;
 route();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Har sidan redan en service worker och en ny tar över, finns en ny version: visa en notis.
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) showUpdate(); });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then((reg) => {
+    // Leta efter uppdateringar när appen öppnas igen och var 30:e minut.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+  }).catch(() => {}));
+}
+function showUpdate() {
+  if ($('.updbar')) return;
+  document.body.insertAdjacentHTML('beforeend', `<div class="updbar" role="status"><span>Det finns en ny version av appen.</span><button class="btn small primary" data-act="reload">Uppdatera</button><button class="btn small ghost" data-act="upd-close" aria-label="Stäng">✕</button></div>`);
 }
 })();

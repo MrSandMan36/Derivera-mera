@@ -53,6 +53,21 @@ h3 { font-size: 17px; margin: 0; }
 .nav a.item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; }
 .nav a.item:hover { color: var(--text); background: rgba(var(--fg), .04); }
 .nav a.item[aria-current="page"] { background: rgba(138, 184, 255, .13); color: var(--text); font-weight: 600; }
+/* Minimerad meny: bara ikoner. Gäller inte mobilens meny längst ner. */
+.navbot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 4px 0 8px; }
+.navbot .ver { font-size: 12px; color: var(--muted); }
+.navtoggle { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; padding: 0; }
+.navtoggle:hover { color: var(--text); background: rgba(var(--fg), .06); }
+.navtoggle svg { transition: transform .2s; }
+@media (min-width: 761px) {
+  .nav { transition: flex-basis .2s, padding .2s; }
+  .app.mini .nav { flex-basis: 76px; padding-left: 12px; padding-right: 12px; }
+  .app.mini .nav .lbl, .app.mini .brand span, .app.mini .nav .foot, .app.mini .navbot .ver { display: none; }
+  .app.mini .nav a.item { justify-content: center; padding: 11px 0; }
+  .app.mini .brand { justify-content: center; padding: 0 0 22px; }
+  .app.mini .navbot { justify-content: center; padding: 10px 0 0; margin-top: auto; }
+  .app.mini .navtoggle svg { transform: rotate(180deg); }
+}
 .nav .foot { margin-top: auto; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .main { flex: 1 1 auto; min-width: 0; padding: 32px 32px 64px; overflow-x: clip; }
 .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
@@ -128,6 +143,10 @@ ul.clean { list-style: none; margin: 0; padding: 0; }
 .tlayout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .tcol { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .tools { flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px; }
+/* På stor skärm scrollar verktygskolumnen för sig, så att timer, räknare och formler alltid går att nå. */
+@media (min-width: 1100px) {
+  .tools { max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--fg), .2) transparent; padding: 2px 4px 2px 2px; margin: -2px -4px -2px -2px; }
+}
 .progress { display: flex; gap: 4px; }
 .progress i { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--fg), .1); }
 .progress i.ok { background: var(--green); }
@@ -242,7 +261,7 @@ textarea.code { width: 100%; min-height: 90px; padding: 10px 12px; border-radius
 @media (max-width: 760px) {
   .app { flex-direction: column; }
   .nav { position: fixed; bottom: 0; left: 0; right: 0; top: auto; height: auto; flex-direction: row; padding: 4px 6px calc(6px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); z-index: 35; gap: 0; }
-  .nav .brand, .nav .foot { display: none; }
+  .nav .brand, .nav .foot, .nav .navbot { display: none; }
   .nav a.item { flex: 1; flex-direction: column; gap: 2px; padding: 7px 2px; font-size: 11px; }
   .nav a.item.hide-m { display: none; }
   .nav a.item[aria-current="page"] { background: transparent; color: var(--blue); }
@@ -295,6 +314,19 @@ html[data-theme="glass"] .tools.open, html[data-theme="glass"] .toolbar, html[da
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 8px 30px rgba(0, 0, 0, .18);
 }
 html[data-theme="glass"] .hero svg.bg { opacity: .55; }
+/* Starkare statusfärger i frostat glas, annars försvinner de mot bakgrunden. */
+html[data-theme="glass"] .chip { background: rgba(255, 255, 255, .13); }
+html[data-theme="glass"] .chip.ok { background: rgba(62, 178, 122, .88); color: #FFFFFF; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(150, 240, 195, .7); }
+html[data-theme="glass"] .chip.half { background: rgba(232, 176, 62, .9); color: #2A1E05; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 220, 140, .75); }
+html[data-theme="glass"] .chip.blue { background: rgba(138, 184, 255, .3); color: #E4EEFF; }
+html[data-theme="glass"] .chip.orange { background: rgba(244, 166, 106, .32); color: #FFE6D2; }
+html[data-theme="glass"] .chip.green { background: rgba(116, 211, 164, .32); color: #E2FCEE; }
+html[data-theme="glass"] .chips a.chip:hover { filter: brightness(1.2); }
+html[data-theme="glass"] .lvl .E { background: rgba(116, 211, 164, .38); color: #E6FFF2; }
+html[data-theme="glass"] .lvl .C { background: rgba(138, 184, 255, .38); color: #EEF4FF; }
+html[data-theme="glass"] .lvl .A { background: rgba(244, 166, 106, .4); color: #FFF0E4; }
+html[data-theme="glass"] .navgrid button.ans { background: rgba(138, 184, 255, .3); }
+html[data-theme="glass"] .progress i { background: rgba(255, 255, 255, .22); }
 
 /* Som app på hemskärmen (iPhone): håll innehållet under klockan och Dynamic Island.
    Gäller bara i app-läget, så webbsidan ser ut som förut. */
@@ -309,4 +341,41 @@ html[data-theme="glass"] .hero svg.bg { opacity: .55; }
   .main { padding-top: calc(18px + env(safe-area-inset-top)); }
 }
 
+/* Notis om ny version */
+.updbar { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--float); border: 1px solid var(--line2); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); font-size: 14px; width: max-content; max-width: calc(100vw - 24px); }
+html[data-theme="glass"] .updbar { -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+
+/* Tips om tangentbord och svep */
+.hint { margin: 0; }
+.hint .hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .hint .hint-kb { display: none; } .hint .hint-touch { display: inline; } }
+
+/* Utskriftsvänligt prov: ser ut som ett papper även på skärmen. */
+.printdoc { background: #FFFFFF; color: #111827; border-radius: 14px; padding: 40px 48px; max-width: 840px; margin: 0 auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); font-size: 15px; }
+.printdoc .backlink { color: #2563C9; }
+.printdoc h1 { font-size: 26px; color: #111827; }
+.printdoc h2 { font-size: 22px; margin: 0 0 12px; color: #111827; }
+.printdoc h3 { font-size: 17px; margin: 0 0 6px; color: #111827; }
+.printdoc p { margin: 4px 0; }
+.ph-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; flex-wrap: wrap; border-bottom: 2px solid #111827; padding-bottom: 12px; margin-bottom: 20px; }
+.ph-head p { color: #4A5568; font-size: 14px; }
+.ph-name { font-size: 15px; white-space: nowrap; }
+.pq { padding: 14px 0; border-bottom: 1px solid #D1D5DB; }
+.pq-meta { font-weight: 400; font-size: 13px; color: #6B7280; }
+.pp { margin-top: 6px; }
+.ws { border: 1px dashed #D1D5DB; border-radius: 6px; margin-top: 6px; }
+.pfig { max-width: 420px; margin: 6px 0; }
+.pfig svg { width: 100%; height: auto; display: block; }
+.answers { margin-top: 30px; }
+.pa { padding: 8px 0; border-bottom: 1px solid #E5E7EB; display: flex; flex-direction: column; gap: 4px; }
+
+@media print {
+  html, body { background: #FFFFFF !important; }
+  .nav, .toolbar, .tools, .scene, .backlink, .noprint, .updbar, .toast, .sheet-back { display: none !important; }
+  body::after { display: none !important; }
+  .main { padding: 0 !important; }
+  .printdoc { box-shadow: none; padding: 0; max-width: none; border-radius: 0; font-size: 12pt; }
+  .pq { break-inside: avoid; }
+  .answers { break-before: page; }
+}
 @media print { .nav, .toolbar, .tools { display: none !important; } }
