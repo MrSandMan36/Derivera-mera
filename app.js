@@ -519,7 +519,7 @@ function viewHome() {
     const started = sess && sess.ids.join() === pass.ids.join();
     passCard = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p class="eyebrow">Dagens pass</p><span class="small muted">${pass.ids.length} uppgifter · ca ${min} min · ${pts} poäng</span></div>
       <h2 style="font-size:26px">${tx(skillTitle(pass.skills))}</h2>
-      <div class="chips">${pass.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'part' : ''}" href="#/u/${n}" data-act="open-pass" data-n="${n}">${n}</a>`; }).join('')}</div>
+      <div class="chips">${pass.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${n}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}" data-act="open-pass" data-n="${n}">${n}</a>`; }).join('')}</div>
       <div class="actions" style="margin-top:4px"><button class="btn primary" data-act="start-pass">${passDone === pass.ids.length ? 'Passet är klart' : started || passDone ? 'Fortsätt passet' : 'Starta passet'}</button>
       ${passDone === pass.ids.length ? '<button class="btn" data-act="new-pass">Ett pass till</button>' : ''}
       <span class="small muted">Timern startar med passet: ${S.set.work} min räkning, ${S.set.brk} min paus.</span></div>`;
@@ -530,7 +530,7 @@ function viewHome() {
   const resume = os && osOpen.length ? `<section class="card span2" style="border-color:rgba(244,166,106,.45)">
       <p class="eyebrow">Pågår</p><h2>${esc(os.title)}</h2>
       <p class="soft" style="margin:0">Du har klarat ${os.ids.length - osOpen.length} av ${os.ids.length} uppgifter. Fortsätt där du slutade.</p>
-      <div class="chips">${os.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'part' : ''}" href="#/u/${n}">${n}</a>`; }).join('')}</div>
+      <div class="chips">${os.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${n}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}">${n}</a>`; }).join('')}</div>
       <div class="actions"><a class="btn primary" href="#/u/${osOpen[0]}">Fortsätt ${esc(os.title.toLowerCase())}</a><button class="btn ghost" data-act="session-end">Avsluta</button></div></section>` : '';
   const quick = !anyGraded && !(os && os.kind === 'quick') ? `<section class="card span2" style="border-color:rgba(138,184,255,.35)">
       <p class="eyebrow">Börja här</p><h2>Kolla läget på 10 minuter</h2>
@@ -610,7 +610,7 @@ function viewList() {
     if (f.st === 'flag' && !(S.tasks[t.n] || {}).flag) return false;
     return true;
   });
-  const stTxt = { ok: '<span class="chip ok">Klar</span>', part: '<span class="chip part">Påbörjad</span>', new: '' };
+  const stTxt = { ok: '<span class="chip ok">Klar</span>', part: '<span class="chip half">Påbörjad</span>', new: '' };
   const html = `<div class="wrap">
   <div><h1>Uppgifter</h1><p class="muted" style="margin:4px 0 0">Alla 54 uppgifter från övningsprovet, med lärarens poäng.</p></div>
   <div class="filters">
@@ -928,7 +928,7 @@ function viewDone() {
     <section class="card" style="gap:14px"><p class="eyebrow">${esc(sess.kind === 'pass' ? 'Dagens pass' : sess.title)}</p>
       <h1>${open.length ? 'Bra kämpat!' : 'Snyggt, allt klart!'}</h1>
       <p class="soft" style="margin:0">Du klarade ${done.length} av ${sess.ids.length} uppgifter helt. ${open.length ? 'De andra kommer tillbaka i repetitionen, så att du får en ny chans.' : 'De kommer tillbaka om några dagar för att fastna.'}</p>
-      ${open.length ? `<div class="chips">${open.map((n) => `<a class="chip part" href="#/u/${n}">${n}</a>`).join('')}</div>` : ''}
+      ${open.length ? `<div class="chips">${open.map((n) => `<a class="chip half" href="#/u/${n}">${n}</a>`).join('')}</div>` : ''}
       <div class="actions"><a class="btn primary" href="#/">Till I dag</a><a class="btn" href="#/karta">Se kartan</a></div></section></div>`;
   render('#/', html);
 }

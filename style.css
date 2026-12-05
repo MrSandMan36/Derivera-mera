@@ -103,7 +103,7 @@ ul.clean { list-style: none; margin: 0; padding: 0; }
 .chips a.chip { text-decoration: none; }
 .chips a.chip:hover { background: rgba(var(--fg), .12); }
 .chip.ok { background: rgba(116, 211, 164, .15); color: var(--green-t); }
-.chip.part { background: rgba(242, 198, 109, .14); color: var(--yellow-t); }
+.chip.half { background: rgba(242, 198, 109, .14); color: var(--yellow-t); }
 
 /* ---------- Uppgiftslista och karta ---------- */
 .list { display: flex; flex-direction: column; gap: 8px; }
