@@ -403,7 +403,7 @@ const ICON = {
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -732,7 +732,13 @@ function viewTask(n) {
   const ptsTxt = LV.filter((l) => pts[l]).map((l) => `${l} ${pts[l]} p`).join(', ');
   const backHref = sess ? sess.back : '#/uppgifter';
   const backTxt = sess ? (sess.kind === 'pass' ? 'Dagens pass' : sess.title) : 'Uppgifter';
-  const progress = sess ? `<div class="progress" aria-hidden="true">${sess.ids.map((m) => `<i class="${m === n ? 'cur' : taskStatus(TASK[m]) === 'ok' ? 'ok' : ''}"></i>`).join('')}</div>` : '';
+  // Ett streck per uppgift i passet. Strecken är länkar, och den uppgift du är på syns tydligast.
+  const stTxt = { ok: 'klar', part: 'delvis klar', new: 'inte gjord' };
+  const progress = sess ? `<nav class="progress" aria-label="Uppgifter i passet">${sess.ids.map((m, i) => {
+    const st = taskStatus(TASK[m]), cls = [st === 'ok' ? 'ok' : st === 'part' ? 'half' : '', m === n ? 'cur' : ''].filter(Boolean).join(' ');
+    const lbl = `Uppgift ${i + 1} av ${sess.ids.length} (nr ${m}), ${stTxt[st]}`;
+    return `<a href="#/u/${m}" class="${cls}" title="${lbl}" aria-label="${lbl}"${m === n ? ' aria-current="step"' : ''}></a>`;
+  }).join('')}</nav>` : '';
   const html = `<div class="tlayout" style="max-width:1240px;margin:0 auto">
   <div class="tcol">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><a href="${backHref}" data-act="back">← ${esc(backTxt)}</a><span class="small muted">${sess ? `Uppgift ${idx + 1} av ${sess.ids.length}` : `Uppgift ${n} av 54`}</span></div>

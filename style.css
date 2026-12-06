@@ -156,10 +156,15 @@ ul.clean { list-style: none; margin: 0; padding: 0; }
   .main.split { padding-top: 0 !important; }
   .main.split .tcol, .main.split .tools { padding-top: calc(32px + env(safe-area-inset-top)); }
 }
-.progress { display: flex; gap: 4px; }
-.progress i { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--fg), .1); }
-.progress i.ok { background: var(--green); }
-.progress i.cur { background: var(--blue); }
+/* Passets streck: grönt = klar, gult = delvis, tjockt och ljust = där du är. Hela höjden går att klicka på. */
+.progress { display: flex; gap: 4px; margin: -6px 0; }
+.progress a { flex: 1; display: flex; align-items: center; height: 18px; border-radius: 4px; }
+.progress a::before { content: ""; flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--fg), .2); transition: height .12s ease, background-color .12s ease; }
+.progress a:hover::before { height: 7px; background: rgba(var(--fg), .36); }
+.progress a.half::before { background: var(--yellow); }
+.progress a.ok::before { background: var(--green); }
+.progress a.cur::before { height: 8px; background: var(--blue); }
+.progress a:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .qtext { font-size: 17px; line-height: 1.6; margin: 0; }
 .sheetnote { font-size: 13px; color: var(--soft); padding: 9px 12px; border-radius: 10px; background: rgba(138, 184, 255, .07); border: 1px solid rgba(138, 184, 255, .15); }
 .note { font-size: 13px; color: var(--yellow-t); padding: 9px 12px; border-radius: 10px; background: rgba(242, 198, 109, .08); border: 1px solid rgba(242, 198, 109, .2); }
@@ -335,7 +340,11 @@ html[data-theme="glass"] .lvl .E { background: rgba(116, 211, 164, .38); color: 
 html[data-theme="glass"] .lvl .C { background: rgba(138, 184, 255, .38); color: #EEF4FF; }
 html[data-theme="glass"] .lvl .A { background: rgba(244, 166, 106, .4); color: #FFF0E4; }
 html[data-theme="glass"] .navgrid button.ans { background: rgba(138, 184, 255, .3); }
-html[data-theme="glass"] .progress i { background: rgba(255, 255, 255, .22); }
+html[data-theme="glass"] .progress a::before { background: rgba(255, 255, 255, .22); }
+html[data-theme="glass"] .progress a:hover::before { background: rgba(255, 255, 255, .42); }
+html[data-theme="glass"] .progress a.half::before { background: rgba(232, 176, 62, .95); }
+html[data-theme="glass"] .progress a.ok::before { background: rgba(62, 178, 122, .95); }
+html[data-theme="glass"] .progress a.cur::before { background: #FFFFFF; box-shadow: 0 0 10px rgba(255, 255, 255, .55); }
 
 /* Som app på hemskärmen (iPhone): håll innehållet under klockan och Dynamic Island.
    Gäller bara i app-läget, så webbsidan ser ut som förut. */
