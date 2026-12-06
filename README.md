@@ -1,2 +1,3 @@
 # Derivera-mera
 En plugg app för dig som har prov om derivata i matte 4 
+<img width="1905" height="1199" alt="image" src="https://github.com/user-attachments/assets/e0c3fd05-b35e-4d0e-bff9-8aff8c6a6be0" />
