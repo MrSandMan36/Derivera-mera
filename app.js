@@ -14,7 +14,7 @@ const WD = ['Sön', 'Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör'];
 const WDL = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
 const MON = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const LV = ['E', 'C', 'A'];
-const ABIL = { B: 'Begrepp', P: 'Procedur', PL: 'Problemlösning', R: 'Resonemang', K: 'Kommunikation' };
+const ABIL = { B: 'Begrepp', P: 'Procedur', PL: 'Problemlösning', M: 'Modellering', R: 'Resonemang', K: 'Kommunikation' };
 
 function texHtml(t, display) {
   if (window.katex) {
@@ -100,6 +100,11 @@ TASKS.forEach((t) => {
 });
 PARTS.forEach((p) => { if (p.dup) (DUPS[p.dup] = DUPS[p.dup] || []).push(p.id); });
 const NUMS = TASKS.map((t) => t.n);
+// Uppgifterna från nationella prov lagras som n 55 och uppåt men visas med sina egna nummer, NP 1–57.
+const tn = (n) => (TASK[n] && TASK[n].np ? 'NP ' + TASK[n].np : String(n));
+const pn = (id) => { const m = /^(\d+)(.*)$/.exec(String(id)); return m ? tn(+m[1]) + m[2] : String(id); };
+const SRC_N = { ovn: TASKS.filter((t) => !t.np).length, np: TASKS.filter((t) => t.np).length };
+const inSrc = (t, src) => !src || src === 'all' || (src === 'np' ? !!t.np : !t.np);
 function lvlSum(t, onlyParts) {
   const r = { E: 0, C: 0, A: 0 };
   (onlyParts || t.parts).forEach((p) => p.pts.forEach((x) => r[x.lvl]++));
@@ -382,11 +387,167 @@ const FIG = {
       curves: [[[[-0.75, 6.6, -6], [0, 3, -4], [1, 0, -2.2], [2, -1, -1 / 3], [2.7, -0.55, 1.5], [3.3, 0.2, 2.6], [4, 2, 3.2], [5, 6.2, 5]], '#D32F2F']],
       lines: [[-1 / 3, -1 / 3, -1.3, 5.6, '#3B4FE0']], labels: [[2.1, 4.1, 'y = q(x)', '#D32F2F']] });
     return `<svg viewBox="0 0 ${2 * w + gap} ${(y1 - y0) * s}" role="img" aria-label="Kurvorna p och q med tangenter i x = 2.">${a}${b}</svg>`;
+  },
+  /* Nationella prov */
+  /* FIG-poster (klistras in i const FIG = { ... } i app.js) */
+  np27: () => {
+    // x-axeln i enheter av π: 1 ruta = π. Etiketterna 1, 2, … byts mot π, 2π, …
+    const s = 40, x0 = -0.6, x1 = 7.7, y0 = -3.7, y1 = 4.6;
+    const body = plot({ x0, x1, y0, y1, s,
+      curves: [[[[0, 0, 0.9], [1, 0.58, 0], [2, 0, -1.35], [3, -1.8, -1.75], [3.7, -2.9, -1.1], [4.3, -3.3, 0], [5, -2.55, 1.9], [6, 0, 3.2], [7, 3.9, 4.2], [7.2, 4.6, 4.3]], '#D32F2F']],
+      labels: [[3.1, 2.6, 'y = f(x)', '#D32F2F']] })
+      .replace(/(text-anchor="middle" fill="#222">)(\d+)</g, (m, a, k) => `${a}${k === '1' ? '' : k}π<`);
+    return `<svg viewBox="0 0 ${(x1 - x0) * s} ${(y1 - y0) * s}" role="img" aria-label="Grafen till f för x mellan 0 och 7π. f har nollställen i 0, 2π och 6π, ett maximum nära (π, 0,6) och ett minimum nära (4,3π, −3,3).">${body}</svg>`;
+  },
+  /* figs-C.js – figurer för NP 36 (n 90) och NP 41 (n 95).
+   Originalfigurerna saknar rutnät och skala, så de ritas som skisser utan rutnät
+   men i samma stil som plot(): svarta axlar med pilar, röd kurva, blå linje.
+   Kurvorna räknas fram ur de exakta funktionerna. */
+
+/* ---- Lägg in i const FIG = { ... } ---- */
+
+  np36: () => {
+    const x0 = -1, x1 = 8.2, y0 = -1.65, y1 = 2.75, sx = 46, sy = 62;
+    const X = (x) => (x - x0) * sx, Y = (y) => (y1 - y) * sy;
+    const path = (f, a, b) => { let d = ''; for (let i = 0; i <= 160; i++) { const x = a + (b - a) * i / 160; d += (i ? ' L' : 'M') + X(x).toFixed(1) + ' ' + Y(f(x)).toFixed(1); } return d; };
+    const k = (3 * Math.sqrt(3) - Math.PI) / 6, px = Math.PI / 3, py = Math.sqrt(3) / 2;
+    let g = `<line x1="${X(x0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(0)}" stroke="#111" stroke-width="1.6"/><path d="M${X(x1)} ${Y(0)} l-9 -4 v8z" fill="#111"/>`;
+    g += `<line x1="${X(0)}" y1="${Y(y0)}" x2="${X(0)}" y2="${Y(y1)}" stroke="#111" stroke-width="1.6"/><path d="M${X(0)} ${Y(y1)} l-4 9 h8z" fill="#111"/>`;
+    g += `<text x="${X(x1) - 6}" y="${Y(0) - 8}" font-size="15" font-style="italic" font-family="serif" fill="#111">x</text><text x="${X(0) + 8}" y="${Y(y1) + 14}" font-size="15" font-style="italic" font-family="serif" fill="#111">y</text>`;
+    g += `<path d="${path((x) => x / 2 + k, -1, 3.3)}" fill="none" stroke="#3B4FE0" stroke-width="2.2"/>`;
+    g += `<path d="${path(Math.sin, -1, 7.75)}" fill="none" stroke="#D32F2F" stroke-width="2.6"/>`;
+    g += `<circle cx="${X(px)}" cy="${Y(py)}" r="4.5" fill="#666" stroke="#111" stroke-width="1.2"/>`;
+    g += `<text x="${X(px) - 14}" y="${Y(py) - 12}" font-size="16" font-style="italic" font-family="serif" fill="#111" paint-order="stroke" stroke="#F7F9FC" stroke-width="5">P</text>`;
+    return `<svg viewBox="0 0 ${(x1 - x0) * sx} ${(y1 - y0) * sy}" role="img" aria-label="Kurvan y = sin x och en rät linje som tangerar kurvan i punkten P, strax före kurvans första topp.">${g}</svg>`;
+  },
+  np41: () => {
+    const x0 = -1.35, x1 = 5.1, y0 = -0.45, y1 = 5.3, sx = 50, sy = 34;
+    const X = (x) => (x - x0) * sx, Y = (y) => (y1 - y) * sy;
+    const path = (f, a, b) => { let d = ''; for (let i = 0; i <= 160; i++) { const x = a + (b - a) * i / 160; d += (i ? ' L' : 'M') + X(x).toFixed(1) + ' ' + Y(f(x)).toFixed(1); } return d; };
+    const px = 4.11875;
+    let g = `<line x1="${X(x0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(0)}" stroke="#111" stroke-width="1.6"/><path d="M${X(x1)} ${Y(0)} l-9 -4 v8z" fill="#111"/>`;
+    g += `<line x1="${X(0)}" y1="${Y(y0)}" x2="${X(0)}" y2="${Y(y1)}" stroke="#111" stroke-width="1.6"/><path d="M${X(0)} ${Y(y1)} l-4 9 h8z" fill="#111"/>`;
+    g += `<text x="${X(x1) - 6}" y="${Y(0) - 8}" font-size="15" font-style="italic" font-family="serif" fill="#111">x</text><text x="${X(0) + 8}" y="${Y(y1) + 14}" font-size="15" font-style="italic" font-family="serif" fill="#111">y</text>`;
+    g += `<line x1="${X(-1.35)}" y1="${Y(3)}" x2="${X(4.95)}" y2="${Y(3)}" stroke="#3B4FE0" stroke-width="2.2"/>`;
+    g += `<path d="${path((x) => x + 2 * Math.cos(x), -1.2, 4.85)}" fill="none" stroke="#D32F2F" stroke-width="2.6"/>`;
+    g += `<circle cx="${X(px)}" cy="${Y(3)}" r="4.5" fill="#666" stroke="#111" stroke-width="1.2"/>`;
+    g += `<text x="${X(px) + 2}" y="${Y(3) + 24}" font-size="16" font-style="italic" font-family="serif" fill="#111" paint-order="stroke" stroke="#F7F9FC" stroke-width="5">P</text>`;
+    return `<svg viewBox="0 0 ${(x1 - x0) * sx} ${(y1 - y0) * sy}" role="img" aria-label="Kurvan y = x + 2 cos x och den vågräta linjen y = 3. De skär varandra i punkten P till höger om kurvans lokala minimum.">${g}</svg>`;
+  },
+  /* FIG-poster för NP 45, 46, 50, 55, 56 och 57 (n 99, 100, 104, 109, 110, 111).
+   NP 52 (n 106) återanvänder befintliga 'f51'. NP 49 och 51 har bara dekorativa bilder (foto, ballonger) och får ingen figur. */
+
+  np45: () => {
+    const s = 70, x0 = -0.5, x1 = 5.9, y0 = -0.5, y1 = 3.5;
+    const body = plot({ x0, x1, y0, y1, s,
+      curves: [[[[-0.4, 3.049, -0.196], [0, 2.957, -0.265], [0.5, 2.8, -0.366], [1, 2.591, -0.465], [1.5, 2.34, -0.53], [2, 2.071, -0.536], [2.5, 1.815, -0.479], [3, 1.598, -0.384], [3.5, 1.432, -0.281], [4, 1.315, -0.193], [4.5, 1.235, -0.127], [5, 1.184, -0.081], [5.5, 1.152, -0.051]], '#D32F2F']],
+      labels: [[3.3, 2.0, 'y = h(x)', '#D32F2F'], [5.35, -0.35, 'km', '#222'], [0.12, 3.05, 'km', '#222']] });
+    return `<svg viewBox="0 0 ${(x1 - x0) * s} ${(y1 - y0) * s}" role="img" aria-label="Backens profil y = h(x). Kurvan börjar på knappt 3 km höjd vid x = 0 och planar ut mot drygt 1 km.">${body}</svg>`;
+  },
+  np46: () => {
+    const ax = 180, top = 45, apex = 225, R = 140, wy = 145, wr = R * (apex - wy) / (apex - top);
+    return `<svg viewBox="0 0 360 250" role="img" aria-label="En kon med spetsen nedåt. Vinkeln mellan konens axel och sida är 38 grader. Det finns vatten i konens nedre del.">
+<rect width="360" height="250" fill="#fff"/>
+<line x1="20" y1="${top}" x2="340" y2="${top}" stroke="#555" stroke-width="1.2" stroke-dasharray="8 5"/>
+<line x1="${ax}" y1="12" x2="${ax}" y2="245" stroke="#555" stroke-width="1.2" stroke-dasharray="10 4 2 4"/>
+<path d="M${ax - wr} ${wy} L${ax} ${apex} L${ax + wr} ${wy} Z" fill="#9CC6E4"/>
+<ellipse cx="${ax}" cy="${wy}" rx="${wr}" ry="8" fill="#BFDDF0" stroke="#3B4FE0" stroke-width="1.6"/>
+<ellipse cx="${ax}" cy="${top}" rx="${R}" ry="17" fill="none" stroke="#111" stroke-width="2"/>
+<line x1="${ax - R}" y1="${top}" x2="${ax}" y2="${apex}" stroke="#111" stroke-width="2"/>
+<line x1="${ax + R}" y1="${top}" x2="${ax}" y2="${apex}" stroke="#111" stroke-width="2"/>
+<path d="M${ax} ${apex - 50} A50 50 0 0 0 ${(ax - 50 * Math.sin(38 * Math.PI / 180)).toFixed(1)} ${(apex - 50 * Math.cos(38 * Math.PI / 180)).toFixed(1)}" fill="none" stroke="#111" stroke-width="1.4"/>
+<text x="${ax - 30}" y="${apex - 58}" font-size="14" fill="#111">38°</text>
+</svg>`;
+  },
+  np50: () => {
+    const T = 42, q = T + 68, p = T + 150, ball = T + 128;
+    let spring = `M110 ${T}`;
+    for (let i = 0; i < 8; i++) spring += ` L${i % 2 ? 100 : 120} ${T + 12 + i * 12}`;
+    spring += ` L110 ${ball - 12}`;
+    const arrow = (x, y1, y2) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2 - 6}" stroke="#111" stroke-width="1.4"/><path d="M${x} ${y2} l-4 -9 h8z" fill="#111"/><path d="M${x} ${y1} l-4 9 h8z" fill="#111"/>`;
+    return `<svg viewBox="0 0 380 ${p + 30}" role="img" aria-label="En kula i en fjäder under ett tak. Vändläge Q ligger 0,25 m under taket och vändläge P 0,55 m under taket. d är kulans avstånd från taket.">
+<rect width="380" height="${p + 30}" fill="#fff"/>
+<rect x="20" y="20" width="300" height="${T - 20}" fill="#D0D4DA" stroke="#555" stroke-width="1.2"/>
+<text x="170" y="36" font-size="14" text-anchor="middle" fill="#111">Tak</text>
+<path d="${spring}" fill="none" stroke="#555" stroke-width="2"/>
+<circle cx="110" cy="${ball}" r="12" fill="#BDBDBD" stroke="#555" stroke-width="1.6"/>
+<line x1="25" y1="${ball}" x2="98" y2="${ball}" stroke="#555" stroke-width="1.2" stroke-dasharray="6 4"/>
+${arrow(55, T, ball)}<text x="40" y="${(T + ball) / 2 + 5}" font-size="16" font-style="italic" font-family="serif" fill="#111">d</text>
+<line x1="150" y1="${q}" x2="250" y2="${q}" stroke="#555" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="150" y="${q - 6}" font-size="13" fill="#111">Vändläge <tspan font-style="italic">Q</tspan></text>
+${arrow(232, T, q)}<text x="240" y="${(T + q) / 2 + 5}" font-size="13" fill="#111">0,25</text>
+<line x1="180" y1="${p}" x2="300" y2="${p}" stroke="#555" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="180" y="${p - 6}" font-size="13" fill="#111">Vändläge <tspan font-style="italic">P</tspan></text>
+${arrow(292, T, p)}<text x="300" y="${(T + p) / 2 + 20}" font-size="13" fill="#111">0,55</text>
+<text x="300" y="${T + 18}" font-size="13" fill="#111">(m)</text>
+</svg>`;
+  },
+  np55: () => {
+    const cx = 180, cy = 140, r = 100, wy = 190, hw = Math.sqrt(r * r - (wy - cy) ** 2).toFixed(1);
+    return `<svg viewBox="0 0 360 260" role="img" aria-label="Ett klot med radien 5,0 dm och en öppning upptill. Vatten rinner in uppifrån. Vattendjupet h mäts från botten.">
+<rect width="360" height="260" fill="#fff"/>
+<path d="M${cx - hw} ${wy} A${r} ${r} 0 0 0 ${cx + +hw} ${wy} Z" fill="#9CC6E4"/>
+<ellipse cx="${cx}" cy="${wy}" rx="${hw}" ry="9" fill="#BFDDF0" stroke="#3B4FE0" stroke-width="1.4"/>
+<path d="M200 42.0 A${r} ${r} 0 1 1 160 42.0" fill="none" stroke="#111" stroke-width="2"/>
+<path d="M120 12 H176 Q186 12 186 22 V30" fill="none" stroke="#777" stroke-width="8"/>
+<line x1="${cx + 6}" y1="34" x2="${cx + 6}" y2="${wy}" stroke="#3B4FE0" stroke-width="2"/>
+<line x1="270" y1="${cy + r}" x2="300" y2="${cy + r}" stroke="#555" stroke-width="1"/>
+<line x1="${cx + +hw}" y1="${wy}" x2="300" y2="${wy}" stroke="#555" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="292" y1="${wy + 6}" x2="292" y2="${cy + r - 6}" stroke="#111" stroke-width="1.4"/>
+<path d="M292 ${wy} l-4 8 h8z M292 ${cy + r} l-4 -8 h8z" fill="#111"/>
+<text x="302" y="${(wy + cy + r) / 2 + 5}" font-size="16" font-style="italic" font-family="serif" fill="#111">h</text>
+</svg>`;
+  },
+  np56: () => {
+    const W = 36, panel = (ox, ang, n) => {
+      const cx = ox + 110, cy = 200, wx = cx + (cy - W - 12) * Math.tan(ang);
+      let g = `<rect x="${ox + 10}" y="${W}" width="230" height="12" fill="#D0D4DA" stroke="#555" stroke-width="1.2"/>`;
+      g += `<text x="${ox + 40}" y="${W + 10}" font-size="12" fill="#111">Vägg</text>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="40" fill="#C7CBD1" stroke="#555" stroke-width="1.4"/>`;
+      g += `<line x1="${ox + 30}" y1="${W + 12}" x2="${ox + 30}" y2="${cy}" stroke="#111" stroke-width="1.3"/><path d="M${ox + 30} ${W + 12} l-4 9 h8z M${ox + 30} ${cy} l-4 -9 h8z" fill="#111"/>`;
+      g += `<line x1="${ox + 30}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="#111" stroke-width="1.3"/>`;
+      g += `<text x="${ox + 14}" y="${(W + cy) / 2 + 5}" font-size="16" font-style="italic" font-family="serif" fill="#111">L</text>`;
+      g += `<rect x="${cx + 8}" y="${W + 12}" width="9" height="9" fill="none" stroke="#111" stroke-width="1"/>`;
+      if (!ang) {
+        g += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${W + 12}" stroke="#D32F2F" stroke-width="2"/>`;
+      } else {
+        g += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${W + 12}" stroke="#555" stroke-width="1.2" stroke-dasharray="6 4"/>`;
+        g += `<line x1="${cx}" y1="${cy}" x2="${wx.toFixed(1)}" y2="${W + 12}" stroke="#D32F2F" stroke-width="2"/>`;
+        const ar = 60, ex = cx + ar * Math.sin(ang), ey = cy - ar * Math.cos(ang);
+        g += `<path d="M${cx} ${cy - ar} A${ar} ${ar} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#111" stroke-width="1.2"/>`;
+        g += `<text x="${cx + 8}" y="${cy - ar - 6}" font-size="16" font-style="italic" font-family="serif" fill="#111">v</text>`;
+        g += `<line x1="${cx}" y1="${W - 10}" x2="${wx.toFixed(1)}" y2="${W - 10}" stroke="#111" stroke-width="1.2"/><line x1="${cx}" y1="${W - 15}" x2="${cx}" y2="${W - 5}" stroke="#111"/><line x1="${wx.toFixed(1)}" y1="${W - 15}" x2="${wx.toFixed(1)}" y2="${W - 5}" stroke="#111"/>`;
+        g += `<text x="${((cx + wx) / 2).toFixed(1)}" y="${W - 15}" font-size="16" font-style="italic" font-family="serif" text-anchor="middle" fill="#111">x</text>`;
+        g += `<path d="M${cx + 48} ${cy - 10} A50 50 0 0 1 ${cx + 30} ${cy + 40}" fill="none" stroke="#555" stroke-width="1.6"/><path d="M${cx + 26} ${cy + 45} l2 -10 l7 6z" fill="#555"/>`;
+      }
+      g += `<circle cx="${ang ? wx.toFixed(1) : cx}" cy="${W + 12}" r="4" fill="#D32F2F"/>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="3" fill="#111"/>`;
+      g += `<text x="${ox + 10}" y="262" font-size="13" font-weight="bold" fill="#111">${n}</text>`;
+      return g;
+    };
+    return `<svg viewBox="0 0 520 270" role="img" aria-label="Figur 1: laserstrålen träffar väggen vinkelrätt, avståndet till väggen är L. Figur 2: skivan har roterat vinkeln v och ljuspunkten har flyttat sträckan x åt höger längs väggen.">
+<rect width="520" height="270" fill="#fff"/>${panel(0, 0, 'Figur 1')}${panel(270, 0.36, 'Figur 2')}</svg>`;
+  },
+  np57: () => {
+    const s = 40, x0 = -4.6, x1 = 4.8, y0 = -2.5, y1 = 6.6;
+    const body = plot({ x0, x1, y0, y1, s,
+      curves: [[[[-4.6, 2.33, -0.05], [-4, 2.25, -0.35], [-3, 1.55, -0.65], [-2, 0.95, -0.45], [-1.2, 0.72, 0], [-0.5, 0.95, 0.65], [0, 1.45, 1.3], [1, 3.0, 1.9], [2, 4.55, 1.25], [3, 5.35, 0.45], [3.65, 5.5, 0], [4.2, 5.4, -0.45], [4.6, 5.1, -1.0]], '#D32F2F']],
+      labels: [[2.1, 4.25, 'y = f(x)', '#D32F2F']] });
+    return `<svg viewBox="0 0 ${(x1 - x0) * s} ${(y1 - y0) * s}" role="img" aria-label="Grafen till f. Den har ett minimum nära (−1,2; 0,7), går genom (0; 1,4) och (1, 3) och har ett maximum nära (3,6; 5,5).">${body}</svg>`;
   }
 };
 const FIGTEXT = {
   f48: 'Figuren visar graferna till f och g. Ungefärliga avläsningar: g(0) = 2 och lutningen g′(0) = 2. f(2) = 1 och lutningen f′(2) = −0,5.',
-  f51: 'Figuren visar p och q med tangenter i x = 2. p(2) = 3 och tangenten till p går genom (0, −1) och (2, 3). q(2) = −1 och tangenten till q går genom (−1, 0) och (2, −1).'
+  f51: 'Figuren visar p och q med tangenter i x = 2. p(2) = 3 och tangenten till p går genom (0, −1) och (2, 3). q(2) = −1 och tangenten till q går genom (−1, 0) och (2, −1).',
+  np27: 'Figuren visar grafen till f. x-axeln är graderad i π (π, 2π, … 7π). f(0) = 0. Grafen ligger ovanför x-axeln mellan 0 och 2π med ett lågt maximum, ungefär 0,6, vid x = π. Mellan 2π och 6π ligger den under x-axeln med ett djupt minimum, ungefär −3,3, nära x = 4,3π. Efter 6π stiger den brant och är ungefär 3,9 vid x = 7π.',
+  np36: 'Figuren är en skiss utan skala. Den visar kurvan y = sin x och en rät linje med positiv lutning som tangerar kurvan i punkten P. P ligger i första kvadranten, strax före kurvans första topp.',
+  np41: 'Figuren är en skiss utan skala. Den visar kurvan y = x + 2cos x, som först har en topp och sedan en dal, och den vågräta linjen y = 3. Kurvan skär linjen i punkten P till höger om dalen, där kurvan är växande.',
+  np45: 'Grafen visar backens profil y = h(x), med x och y i km. Vid x = 0 är höjden knappt 3 km. Kurvan sjunker brantast kring x = 2 och planar sedan ut mot drygt 1 km.',
+  np46: 'En kon med spetsen nedåt och konens axel lodrät. Vinkeln mellan axeln och konens sida är 38°. Vattnet fyller konens nedre del upp till höjden h.',
+  np50: 'En kula hänger i en fjäder under ett tak. Vändläge Q ligger 0,25 m under taket och vändläge P ligger 0,55 m under taket. d är kulans avstånd från taket.',
+  np55: 'Ett klot med radien 5,0 dm och en liten öppning upptill. Vatten rinner in uppifrån och vattendjupet h mäts från klotets botten.',
+  np56: 'Figur 1: skivans mittpunkt ligger på avståndet L från väggen och laserstrålen träffar väggen vinkelrätt. Figur 2: skivan har roterat vinkeln v, och ljuspunkten har flyttat sträckan x åt höger. Strålen, den streckade normalen och väggen bildar en rätvinklig triangel med kateterna L och x.',
+  np57: 'Grafen till f. Ungefärliga avläsningar: f har ett minimum nära (−1,2; 0,7), f(0) ≈ 1,4, f(1) = 3 och lutningen där är ungefär 2, f(2) ≈ 4,6, och ett maximum nära (3,6; 5,5).'
 };
 
 /* ================= Ramverk och navigering ================= */
@@ -403,7 +564,7 @@ const ICON = {
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -530,7 +691,7 @@ function viewHome() {
     const started = sess && sess.ids.join() === pass.ids.join();
     passCard = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p class="eyebrow">Dagens pass</p><span class="small muted">${pass.ids.length} uppgifter · ca ${min} min · ${pts} poäng</span></div>
       <h2 style="font-size:26px">${tx(skillTitle(pass.skills))}</h2>
-      <div class="chips">${pass.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${n}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}" data-act="open-pass" data-n="${n}">${n}</a>`; }).join('')}</div>
+      <div class="chips">${pass.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${tn(n)}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}" data-act="open-pass" data-n="${n}">${tn(n)}</a>`; }).join('')}</div>
       <div class="actions" style="margin-top:4px"><button class="btn primary" data-act="start-pass">${passDone === pass.ids.length ? 'Passet är klart' : started || passDone ? 'Fortsätt passet' : 'Starta passet'}</button>
       ${passDone === pass.ids.length ? '<button class="btn" data-act="new-pass">Ett pass till</button>' : ''}
       <span class="small muted">Timern startar med passet: ${S.set.work} min räkning, ${S.set.brk} min paus.</span></div>`;
@@ -541,7 +702,7 @@ function viewHome() {
   const resume = os && osOpen.length ? `<section class="card span2" style="border-color:rgba(244,166,106,.45)">
       <p class="eyebrow">Pågår</p><h2>${esc(os.title)}</h2>
       <p class="soft" style="margin:0">Du har klarat ${os.ids.length - osOpen.length} av ${os.ids.length} uppgifter. Fortsätt där du slutade.</p>
-      <div class="chips">${os.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${n}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}">${n}</a>`; }).join('')}</div>
+      <div class="chips">${os.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${tn(n)}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}">${tn(n)}</a>`; }).join('')}</div>
       <div class="actions"><a class="btn primary" href="#/u/${osOpen[0]}">Fortsätt ${esc(os.title.toLowerCase())}</a><button class="btn ghost" data-act="session-end">Avsluta</button></div></section>` : '';
   const quick = !anyGraded && !(os && os.kind === 'quick') ? `<section class="card span2" style="border-color:rgba(138,184,255,.35)">
       <p class="eyebrow">Börja här</p><h2>Kolla läget på 10 minuter</h2>
@@ -569,7 +730,7 @@ function viewHome() {
     <section class="card"><b>Plan till ${esc(WDL[new Date(TEST_DAY + 'T12:00:00').getDay()])}</b>
       <ul class="clean plan">${plan.slice(0, 7).map((p, i) => `<li class="${i === 0 ? 'now' : ''}"><span class="d">${dayLabel(p.d)}</span><span>${p.kind === 'test' ? 'Prov ' + TEST.at.slice(11, 16).replace(':', '.') : p.kind === 'sim' ? 'Provsimulering 60 min, räkna om fel' : p.kind === 'mix' ? 'Repetition och blandat' : tx(skillTitle(p.skills))}</span></li>`).join('')}</ul></section>
     <section class="card"><b>Dags att repetera</b>
-      ${due.length ? `<div class="chips">${due.map((n) => `<a class="chip" href="#/u/${n}">${n}</a>`).join('')}</div><div class="actions"><button class="btn small" data-act="review">Repetera, ca ${Math.max(2, Math.round(due.reduce((a, n) => a + taskMin(TASK[n]), 0) * 0.7))} min</button></div>`
+      ${due.length ? `<div class="chips">${due.map((n) => `<a class="chip" href="#/u/${n}">${tn(n)}</a>`).join('')}</div><div class="actions"><button class="btn small" data-act="review">Repetera, ca ${Math.max(2, Math.round(due.reduce((a, n) => a + taskMin(TASK[n]), 0) * 0.7))} min</button></div>`
         : '<p class="muted small" style="margin:0">Inget just nu. Uppgifter du har gjort kommer tillbaka här efter en dag eller två, så att de fastnar.</p>'}</section>
   </div></div>`;
   render('#/', html, null, false);
@@ -591,7 +752,7 @@ function viewMap() {
   const missTxt = { inner: ['Glömmer inre derivatan', 'Svaret skiljer sig med en faktor från facit. Oftast är det inre derivatan som fattas.'], sign: ['Teckenfel', 'Rätt uttryck men fel tecken. Kolla minustecknet vid cos och i kvotregeln.'] };
   const html = `<div class="wrap">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-    <div><h1>Karta</h1><p class="muted" style="margin:4px 0 0">14 typer av uppgifter från övningsprovet. Börja till vänster och gå åt höger. Klicka på en typ för att öva på just den.</p></div>
+    <div><h1>Karta</h1><p class="muted" style="margin:4px 0 0">${SKILLS.length} typer av uppgifter från övningsprovet och nationella prov. Börja till vänster och gå åt höger. Klicka på en typ för att öva på just den.</p></div>
     <div class="small soft" style="display:flex;gap:14px;flex-wrap:wrap">${LVLNAME.map((n, i) => `<span><i class="dot ${i ? 'on' + i : ''}"></i> ${n}</span>`).join('')}</div>
   </div>
   <div class="row">${[0, 1, 2, 3].map(col).join('')}</div>
@@ -611,10 +772,11 @@ function viewMap() {
 }
 
 /* ================= Uppgiftslista ================= */
-let listFilter = { lvl: '', k: '', st: '' };
+let listFilter = { lvl: '', k: '', st: '', src: '' };
 function viewList() {
   const f = listFilter;
   const rows = TASKS.filter((t) => {
+    if (!inSrc(t, f.src)) return false;
     if (f.lvl && !lvlSum(t)[f.lvl]) return false;
     if (f.k && !taskSkills(t).includes(f.k)) return false;
     if (f.st === 'open' && taskStatus(t) === 'ok') return false;
@@ -623,8 +785,9 @@ function viewList() {
   });
   const stTxt = { ok: '<span class="chip ok">Klar</span>', part: '<span class="chip half">Påbörjad</span>', new: '' };
   const html = `<div class="wrap">
-  <div><h1>Uppgifter</h1><p class="muted" style="margin:4px 0 0">Alla 54 uppgifter från övningsprovet, med lärarens poäng.</p></div>
+  <div><h1>Uppgifter</h1><p class="muted" style="margin:4px 0 0">${SRC_N.ovn} uppgifter från övningsprovet och ${SRC_N.np} från gamla nationella prov (NP), med poäng från bedömningen.</p></div>
   <div class="filters">
+    <div class="seg" role="group" aria-label="Källa">${[['', 'Alla'], ['ovn', 'Övningsprov'], ['np', 'Nationella prov']].map(([v, t]) => `<button data-act="flt" data-f="src" data-v="${v}" aria-pressed="${f.src === v}">${t}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Nivå">${[['', 'Alla'], ['E', 'E'], ['C', 'C'], ['A', 'A']].map(([v, t]) => `<button data-act="flt" data-f="lvl" data-v="${v}" aria-pressed="${f.lvl === v}">${t}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Status">${[['', 'Alla'], ['open', 'Inte klara'], ['flag', 'Flaggade']].map(([v, t]) => `<button data-act="flt" data-f="st" data-v="${v}" aria-pressed="${f.st === v}">${t}</button>`).join('')}</div>
     <select data-act="flt-k" aria-label="Typ av uppgift" style="padding:8px 12px;border-radius:10px;background:var(--inner);border:1px solid var(--line2)">
@@ -634,8 +797,8 @@ function viewList() {
   <div class="list">${rows.map((t) => {
     const first = t.parts[0];
     const what = t.i ? t.i + ' ' + (t.parts.length > 1 ? '(' + t.parts.length + ' delar)' : '') : first.q;
-    const dup = allDup(t) ? '<span class="chip">Samma som ' + t.parts[0].dup + '</span>' : '';
-    return `<a class="trow" href="#/u/${t.n}"><span class="num">${t.n}</span><span class="what">${tx(what)}</span>${dup}${(S.tasks[t.n] || {}).flag ? '<span class="chip orange">Osäker</span>' : ''}${stTxt[taskStatus(t)]}${lvlChips(t)}</a>`;
+    const dup = allDup(t) ? '<span class="chip">Samma som ' + pn(t.parts[0].dup) + '</span>' : '';
+    return `<a class="trow" href="#/u/${t.n}"><span class="num">${t.np ? `<small>NP</small>${t.np}` : t.n}</span><span class="what">${tx(what)}</span>${dup}${(S.tasks[t.n] || {}).flag ? '<span class="chip orange">Osäker</span>' : ''}${stTxt[taskStatus(t)]}${lvlChips(t)}</a>`;
   }).join('') || '<div class="empty">Inga uppgifter matchar filtret.</div>'}</div></div>`;
   render('#/uppgifter', html);
 }
@@ -736,16 +899,16 @@ function viewTask(n) {
   const stTxt = { ok: 'klar', part: 'delvis klar', new: 'inte gjord' };
   const progress = sess ? `<nav class="progress" aria-label="Uppgifter i passet">${sess.ids.map((m, i) => {
     const st = taskStatus(TASK[m]), cls = [st === 'ok' ? 'ok' : st === 'part' ? 'half' : '', m === n ? 'cur' : ''].filter(Boolean).join(' ');
-    const lbl = `Uppgift ${i + 1} av ${sess.ids.length} (nr ${m}), ${stTxt[st]}`;
+    const lbl = `Uppgift ${i + 1} av ${sess.ids.length} (${TASK[m].np ? tn(m) : 'nr ' + m}), ${stTxt[st]}`;
     return `<a href="#/u/${m}" class="${cls}" title="${lbl}" aria-label="${lbl}"${m === n ? ' aria-current="step"' : ''}></a>`;
   }).join('')}</nav>` : '';
   const html = `<div class="tlayout" style="max-width:1240px;margin:0 auto">
   <div class="tcol">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><a href="${backHref}" data-act="back">← ${esc(backTxt)}</a><span class="small muted">${sess ? `Uppgift ${idx + 1} av ${sess.ids.length}` : `Uppgift ${n} av 54`}</span></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><a href="${backHref}" data-act="back">← ${esc(backTxt)}</a><span class="small muted">${sess ? `Uppgift ${idx + 1} av ${sess.ids.length}` : (t.np ? `NP-uppgift ${t.np} av ${SRC_N.np}` : `Uppgift ${n} av ${SRC_N.ovn}`)}</span></div>
     ${progress}
     <section class="card" style="gap:14px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <h2 style="margin-right:6px">Uppgift ${n}</h2>
+        <h2 style="margin-right:6px">Uppgift ${tn(n)}</h2>
         ${skills.map((k) => `<span class="chip">${tx(SKILL[k].name)}</span>`).join('')}
         ${lvlChips(t)}
         <span class="small muted" style="margin-left:auto">Provtempo ca ${taskMin(t)} min</span>
@@ -768,8 +931,8 @@ function viewTask(n) {
       <button class="btn small" data-act="copy-ai">Kopiera för AI</button>
       <button class="btn small ${ts.flag ? 'primary' : ''}" data-act="flag">${ts.flag ? 'Flaggad som osäker' : 'Flagga som osäker'}</button>
       <span class="sp"></span>
-      ${prev != null ? `<a class="btn small" href="#/u/${prev}" data-nav="prev">← Uppg ${prev}</a>` : ''}
-      ${next != null ? `<a class="btn small primary" href="#/u/${next}" data-nav="next">Uppg ${next} →</a>` : sess ? '<a class="btn small primary" href="#/klart">Avsluta passet</a>' : ''}
+      ${prev != null ? `<a class="btn small" href="#/u/${prev}" data-nav="prev">← Uppg ${tn(prev)}</a>` : ''}
+      ${next != null ? `<a class="btn small primary" href="#/u/${next}" data-nav="next">Uppg ${tn(next)} →</a>` : sess ? '<a class="btn small primary" href="#/klart">Avsluta passet</a>' : ''}
     </div>
     <p class="small muted hint"><span class="hint-kb">Tangentbord: Enter kontrollerar svaret, ← och → byter uppgift.</span><span class="hint-touch">Svep åt vänster eller höger för att byta uppgift.</span></p>
   </div>
@@ -791,7 +954,7 @@ function partHtml(p) {
   const paper = S.mode === 'paper';
   const showAns = o.reveal || o.ok || (paper && o.reveal);
   let body = '';
-  if (p.dup) body += `<span class="chip" style="align-self:flex-start">Samma som ${p.dup}${partFull(p.dup) ? ', redan klar' : ''}</span>`;
+  if (p.dup) body += `<span class="chip" style="align-self:flex-start">Samma som ${pn(p.dup)}${partFull(p.dup) ? ', redan klar' : ''}</span>`;
   if (!paper && p.F.length) {
     body += p.F.map((f, fi) => {
       const val = inputs[fi] ?? '';
@@ -816,6 +979,7 @@ function partHtml(p) {
     const checked = s.pts && s.g ? s.pts : p.pts.map(() => !!o.ok);
     const got = p.pts.filter((_, i) => checked[i]).length;
     body += `<div class="answer"><span class="small muted">Svar</span><div>${tx(p.a)}</div></div>`;
+    if (p.note) body += `<p class="small muted" style="margin:0">${tx(p.note)}</p>`;
     if (p.note) body += `<div class="note">${tx(p.note)}</div>`;
     body += `<div class="rubric"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b class="small">Bedöm mot lärarens mall</b><span class="small muted" id="sum-${p.id}">${got} av ${p.pts.length} ${p.pts.length === 1 ? 'poäng' : 'poäng'}</span></div>
       ${p.pts.map((pt, i) => `<label><input type="checkbox" data-act="rub" data-pid="${p.id}" data-i="${i}" ${checked[i] ? 'checked' : ''}><span>${tx(pt.txt)}</span><span class="pt lvl"><b class="${pt.lvl}">+${pt.lvl}<sub>${pt.ab}</sub></b></span></label>`).join('')}
@@ -911,7 +1075,7 @@ function aiText(t) {
   lines.push('Jag pluggar inför ett prov i Matte 4 (derivata, Matematik 5000 kapitel 2). På provet får man använda miniräknare och Skolverkets formelblad, men inga grafritande verktyg.');
   lines.push('');
   const pts = lvlSum(t);
-  lines.push(`Uppgift ${t.n} (${LV.filter((l) => pts[l]).map((l) => l + ' ' + pts[l] + ' p').join(', ')}; ${taskSkills(t).map((k) => plain(SKILL[k].long)).join(', ')}):`);
+  lines.push(`Uppgift ${tn(t.n)}${t.np ? ' (nationellt prov)' : ''} (${LV.filter((l) => pts[l]).map((l) => l + ' ' + pts[l] + ' p').join(', ')}; ${taskSkills(t).map((k) => plain(SKILL[k].long)).join(', ')}):`);
   if (t.i) lines.push(plain(t.i));
   if (t.fig) lines.push(FIGTEXT[t.fig]);
   t.parts.forEach((p) => {
@@ -946,7 +1110,7 @@ function viewDone() {
     <section class="card" style="gap:14px"><p class="eyebrow">${esc(sess.kind === 'pass' ? 'Dagens pass' : sess.title)}</p>
       <h1>${open.length ? 'Bra kämpat!' : 'Snyggt, allt klart!'}</h1>
       <p class="soft" style="margin:0">Du klarade ${done.length} av ${sess.ids.length} uppgifter helt. ${open.length ? 'De andra kommer tillbaka i repetitionen, så att du får en ny chans.' : 'De kommer tillbaka om några dagar för att fastna.'}</p>
-      ${open.length ? `<div class="chips">${open.map((n) => `<a class="chip half" href="#/u/${n}">${n}</a>`).join('')}</div>` : ''}
+      ${open.length ? `<div class="chips">${open.map((n) => `<a class="chip half" href="#/u/${n}">${tn(n)}</a>`).join('')}</div>` : ''}
       <div class="actions"><a class="btn primary" href="#/">Till I dag</a><a class="btn" href="#/karta">Se kartan</a></div></section></div>`;
   render('#/', html);
 }
@@ -956,7 +1120,8 @@ function rng(seed) { let a = (seed * 2654435761) >>> 0 || 1; return () => { a ^=
 function pickExam(cfg) {
   const budget = cfg.len / 2;
   const target = { E: budget * cfg.mix[0] / 100, C: budget * cfg.mix[1] / 100, A: budget * cfg.mix[2] / 100 };
-  let cands = TASKS.filter((t) => !allDup(t));
+  // Med räknaren låst tas inte NP-uppgifter från Del C med, där digitala verktyg är tillåtna.
+  let cands = TASKS.filter((t) => !allDup(t) && inSrc(t, cfg.src) && !(cfg.locked && t.del === 'C'));
   if (cfg.unsolved) { const c2 = cands.filter((t) => taskStatus(t) !== 'ok'); if (c2.length) cands = c2; }
   const r = rng(cfg.seed || 1);
   cands = cands.map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t);
@@ -1026,8 +1191,10 @@ function viewExamSetup() {
         <div class="handle" role="slider" tabindex="0" data-h="2" aria-label="Gräns mellan C och A" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${h2}" aria-valuetext="A ${100 - h2} procent" style="left:${h2}%"></div>
       </div>
       <div class="chips">${MIXES.map(([n, m]) => `<button class="chip ${m.join() === cfg.mix.join() ? 'blue' : ''}" style="border:0;cursor:pointer" data-act="cfg-mix" data-v="${m.join(',')}">${n}</button>`).join('')}</div>
-      <p class="eyebrow" style="margin-top:10px">3 · Upplägg</p>
-      <label class="check"><input type="checkbox" data-act="cfg" data-k="locked" ${cfg.locked ? 'checked' : ''}><span><b>Utan räknare</b><br><span class="small muted">Räknaren i appen är låst. Övningsprovet är skrivet som en Del A, utan digitala verktyg.</span></span></label>
+      <p class="eyebrow" style="margin-top:10px">3 · Vilka uppgifter?</p>
+      <div class="seg" role="group" aria-label="Uppgifter från" style="width:auto;align-self:flex-start">${[['all', 'Alla'], ['ovn', 'Övningsprovet'], ['np', 'Nationella prov']].map(([v, t]) => `<button data-act="cfg-src" data-v="${v}" aria-pressed="${(cfg.src || 'all') === v}">${t}</button>`).join('')}</div>
+      <p class="eyebrow" style="margin-top:10px">4 · Upplägg</p>
+      <label class="check"><input type="checkbox" data-act="cfg" data-k="locked" ${cfg.locked ? 'checked' : ''}><span><b>Utan räknare</b><br><span class="small muted">Räknaren i appen är låst. Övningsprovet är skrivet som en Del A. Från nationella prov tas bara Del A och B med, där räknare inte är tillåten.</span></span></label>
       <label class="check"><input type="checkbox" data-act="cfg" data-k="unsolved" ${cfg.unsolved ? 'checked' : ''}><span><b>Bara uppgifter jag inte har klarat</b><br><span class="small muted">Annars blandas alla. Dubbletter som 12 och 36 räknas som en.</span></span></label>
       <label class="check"><input type="checkbox" data-act="cfg" data-k="paper" ${cfg.paper ? 'checked' : ''}><span><b>Bara papper</b><br><span class="small muted">Inga rutor att skriva i. Du bedömer dig själv mot lärarens mall efteråt.</span></span></label>
       <div class="actions" style="padding-top:14px;border-top:1px solid var(--line)"><button class="btn primary" data-act="exam-start">Starta provet</button><a class="btn" href="#/prov/utskrift">Skriv ut provet</a><button class="btn ghost" data-act="cfg-seed">Blanda nya uppgifter</button><span class="small muted">Du kan pausa och fortsätta senare.</span></div>
@@ -1132,9 +1299,9 @@ function viewExamRun() {
       <div><p class="eyebrow">Provläge · ${ex.len} min${ex.cfg.locked ? ' · utan räknare' : ''}</p><span class="h" style="font-size:34px" data-exam-left>${fmtTime(timerLeft())}</span></div>
       <div class="actions"><button class="btn small" data-act="timer-toggle" data-timer-btn>Pausa</button><button class="btn small primary" data-act="exam-submit">Lämna in</button></div>
     </div>
-    <div class="navgrid" aria-label="Uppgifter i provet">${ex.ids.map((m, i) => `<button data-act="ex-go" data-i="${i}" class="${i === ex.i ? 'cur' : ''} ${examAnswered(m) ? 'ans' : ''} ${ex.flags[m] ? 'flag' : ''}" aria-label="Uppgift ${m}${examAnswered(m) ? ', besvarad' : ''}">${m}</button>`).join('')}</div>
+    <div class="navgrid" aria-label="Uppgifter i provet">${ex.ids.map((m, i) => `<button data-act="ex-go" data-i="${i}" class="${i === ex.i ? 'cur' : ''} ${examAnswered(m) ? 'ans' : ''} ${ex.flags[m] ? 'flag' : ''}" aria-label="Uppgift ${tn(m)}${examAnswered(m) ? ', besvarad' : ''}">${tn(m)}</button>`).join('')}</div>
     <section class="card" style="gap:14px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin-right:6px">Uppgift ${n}</h2>${lvlChips(t)}<span class="small muted" style="margin-left:auto">${ex.i + 1} av ${ex.ids.length}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin-right:6px">Uppgift ${tn(n)}</h2>${lvlChips(t)}<span class="small muted" style="margin-left:auto">${ex.i + 1} av ${ex.ids.length}</span></div>
       ${t.i ? `<p class="qtext">${tx(t.i)}</p>` : ''}${t.fig ? `<div class="fig">${FIG[t.fig]()}</div>` : ''}
       ${paper ? '<span class="small muted">Räkna på papper. Du rättar när du har lämnat in.</span>' : ''}
       <div>${partsHtml}</div>
@@ -1183,7 +1350,7 @@ function viewExamResult() {
   const sc = examScore(ex);
   const rows = ex.ids.map((n) => {
     const t = TASK[n];
-    return `<section class="card" style="gap:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>Uppgift ${n}</h3>${lvlChips(t)}<a class="small" style="margin-left:auto" href="#/u/${n}">Öppna uppgiften</a></div>
+    return `<section class="card" style="gap:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>Uppgift ${tn(n)}</h3>${lvlChips(t)}<a class="small" style="margin-left:auto" href="#/u/${n}">Öppna uppgiften</a></div>
       ${t.i ? `<div class="small soft">${tx(t.i)}</div>` : ''}
       ${t.parts.map((p) => {
         const ans = ex.answers[p.id] || [];
@@ -1257,7 +1424,7 @@ function viewPrint() {
   }).join('')}
   <section class="answers"><h2>Facit</h2>
     <p class="ph-instr">Bara svaren. Lösningar steg för steg finns i appen. Siffran inom hakparentes är uppgiftens nummer i appen.</p>
-    ${tasks.map((t, i) => `<div class="pa"><div class="pa-n">${i + 1}. <span class="pa-app">[${t.n}]</span></div><div class="pa-body">${t.parts.map((p) => `<div>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.a)}</div>`).join('')}</div></div>`).join('')}
+    ${tasks.map((t, i) => `<div class="pa"><div class="pa-n">${i + 1}. <span class="pa-app">[${tn(t.n)}]</span></div><div class="pa-body">${t.parts.map((p) => `<div>${p.L ? `<b>${p.L})</b> ` : ''}${tx(p.a)}</div>`).join('')}</div></div>`).join('')}
   </section>
   </div>`;
   render('#/prov', html);
@@ -1430,7 +1597,7 @@ function viewSettings() {
   <section class="card"><b>Som app på mobilen</b>
     <p class="small soft" style="margin:0">Öppna sidan i Safari (iPhone) eller Chrome (Android) och välj <b>Lägg till på hemskärmen</b>. Då öppnas den i helskärm och fungerar utan nät.</p></section>
   <section class="card"><b>Om uppgifterna</b>
-    <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att ${texHtml("f'(0)=0")}), 28c, 33 och 47 (ändpunkterna).</p>
+    <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att ${texHtml("f'(0)=0")}), 28c, 33 och 47 (ändpunkterna). Uppgifterna NP 1–${SRC_N.np} kommer från gamla nationella prov med bedömningsanvisningar, sammanställda av läraren.</p>
     <p class="small muted" style="margin:0">Dela bara länken med klassen. Uppgifterna får inte spridas vidare.</p></section>
   <section class="card"><b>Börja om</b><p class="small soft" style="margin:0">Tar bort alla dina framsteg på den här enheten.</p><div class="actions"><button class="btn small" data-act="reset">Nollställ allt</button></div></section>
   <p class="small muted" style="text-align:center;margin:0">Derivera mera · version ${APP_VERSION}</p>
@@ -1560,6 +1727,7 @@ document.addEventListener('click', (e) => {
     }
     case 'tools-close': $('#tools').classList.remove('open'); el.classList.remove('open'); break;
     case 'cfg-len': S.examCfg.len = +el.dataset.v; save(); keepScroll = true; viewExamSetup(); break;
+    case 'cfg-src': S.examCfg.src = el.dataset.v; save(); keepScroll = true; viewExamSetup(); break;
     case 'cfg-mix': S.examCfg.mix = el.dataset.v.split(',').map(Number); save(); keepScroll = true; viewExamSetup(); break;
     case 'cfg-seed': S.examCfg.seed = (S.examCfg.seed || 1) + 1; save(); $('#mixsum').innerHTML = mixSummary(S.examCfg); break;
     case 'exam-start': if (S.exam && !S.exam.done && !confirm('Du har ett prov som inte är inlämnat. Starta ett nytt ändå?')) break; startExam(); break;

@@ -124,7 +124,8 @@ ul.clean { list-style: none; margin: 0; padding: 0; }
 .list { display: flex; flex-direction: column; gap: 8px; }
 .trow { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--text); }
 .trow:hover { border-color: var(--line2); color: var(--text); }
-.trow .num { font-family: var(--head); font-weight: 700; font-size: 18px; width: 34px; }
+.trow .num { font-family: var(--head); font-weight: 700; font-size: 18px; min-width: 34px; white-space: nowrap; }
+.trow .num small { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-right: 2px; }
 .trow .what { position: relative; flex: 1; min-width: 0; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--inner); border: 1px solid var(--line); }

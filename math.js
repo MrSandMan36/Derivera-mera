@@ -336,7 +336,8 @@ const M = (() => {
         const t = tex(s.tree);
         if (close(s.value, want)) return { ok: true, tex: t };
         const hasDec = /\d[.,]\d/.test(raw);
-        if (Math.abs(s.value - want) <= 0.006 * Math.max(1, Math.abs(want))) {
+        // tol: hur stor avvikelse som godtas, för svar som avrundas grovt (standard 0,6 %).
+        if (Math.abs(s.value - want) <= (field.tol || 0.006) * Math.max(1, Math.abs(want))) {
           if (field.exact && hasDec) return { ok: 'near', tex: t, msg: 'Rätt värde, men uppgiften vill ha ett exakt svar.' };
           return { ok: true, tex: t };
         }
