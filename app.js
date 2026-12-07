@@ -112,6 +112,11 @@ function lvlSum(t, onlyParts) {
 }
 const taskSkills = (t) => [...new Set(t.parts.map((p) => p.k))];
 const allDup = (t) => t.parts.every((p) => p.dup);
+// Integraldelar hör inte till derivatakapitlet: de finns kvar men räknas inte och väljs inte till pass och prov.
+const isInt = (p) => p.integ === 'int';
+const hasInt = (t) => t.parts.some(isInt);
+const INTEG = { int: 'Integral, hör inte till derivata', prim: 'Primitiv funktion, från integralkapitlet' };
+const integChip = (p) => (p.integ ? `<span class="chip orange" title="${p.integ === 'int' ? 'Den här delen kräver integraler. Den kommer inte på derivataprovet och tas inte med i pass och prov.' : 'Primitiva funktioner hör till integralkapitlet, men uppgiften löses med derivata.'}">${INTEG[p.integ]}</span>` : '');
 const taskMin = (t) => Math.max(1, Math.round(t.parts.reduce((a, p) => a + p.pts.length, 0) * 1.5));
 const partName = (p) => p.task.n + (p.L || '');
 function lvlChips(t) {
@@ -174,7 +179,7 @@ function totals(filter) {
   return { got, max, ab };
 }
 function skillInfo(k) {
-  const parts = PARTS.filter((p) => p.k === k && !p.dup);
+  const parts = PARTS.filter((p) => p.k === k && !p.dup && !isInt(p));
   let got = 0, max = 0, tried = 0, spaced = true;
   parts.forEach((p) => {
     const s = S.parts[p.id];
@@ -196,7 +201,7 @@ function dots(info) {
 }
 function dueParts() {
   const d = today();
-  return PARTS.filter((p) => !p.dup && S.parts[p.id] && S.parts[p.id].g && S.parts[p.id].due && S.parts[p.id].due <= d);
+  return PARTS.filter((p) => !p.dup && !isInt(p) && S.parts[p.id] && S.parts[p.id].g && S.parts[p.id].due && S.parts[p.id].due <= d);
 }
 function missCounts() {
   const c = {};
@@ -260,7 +265,7 @@ function skillTitle(ids) {
   return t[0].toUpperCase() + t.slice(1);
 }
 function tasksForSkills(ids, exclude = []) {
-  return TASKS.filter((t) => !allDup(t) && !exclude.includes(t.n) && t.parts.some((p) => ids.includes(p.k) && !p.dup && !partFull(p.id))).map((t) => t.n);
+  return TASKS.filter((t) => !allDup(t) && !exclude.includes(t.n) && t.parts.some((p) => ids.includes(p.k) && !p.dup && !isInt(p) && !partFull(p.id))).map((t) => t.n);
 }
 function makePass() {
   const plan = planDays();
@@ -278,6 +283,47 @@ function makePass() {
   S.pass = { date: today(), ids, skills, kind: day.kind };
   save();
   return S.pass;
+}
+/* Nästa pass samma dag: tar de typer som inte har fått ett pass i dag, de som sitter sämst först.
+   När alla typer har fått sitt pass börjar det om från början. */
+function nextPassSkills(covered) {
+  const left = SKILLS.map((s) => ({ s, info: skillInfo(s.id) }))
+    .filter((x) => x.info.lvl < 3 && x.info.parts.some((p) => !partFull(p.id)));
+  left.sort((a, b) => (a.info.lvl >= 2) - (b.info.lvl >= 2) || a.s.g - b.s.g || a.s.i - b.s.i);
+  const fresh = left.filter((x) => !covered.includes(x.s.id));
+  return (fresh.length ? fresh : left).map((x) => x.s.id);
+}
+function makeNextPass() {
+  const prev = S.pass && S.pass.date === today() ? S.pass : null;
+  const covered = prev ? [...new Set([...(prev.covered || []), ...prev.skills])] : [];
+  const ids = [], skills = [];
+  let min = 0;
+  for (const k of nextPassSkills(covered)) {
+    if (min >= 32 || skills.length >= 4) break;
+    let took = 0;
+    for (const n of tasksForSkills([k], ids)) {
+      if (took >= 4 || min >= 42) break;
+      ids.push(n); min += taskMin(TASK[n]); took++;
+    }
+    if (took) skills.push(k);
+  }
+  const fresh = skills.filter((k) => !covered.includes(k));
+  return { date: today(), ids, skills, kind: 'next', no: ((prev && prev.no) || 1) + 1, covered: fresh.length < skills.length ? skills.slice() : [...covered, ...skills] };
+}
+function passName(pass) { return pass && pass.no > 1 ? `Pass ${pass.no} i dag` : 'Dagens pass'; }
+function passStats(pass) {
+  const min = pass.ids.reduce((a, n) => a + taskMin(TASK[n]), 0);
+  const pts = pass.ids.reduce((a, n) => { const s = lvlSum(TASK[n]); return a + s.E + s.C + s.A; }, 0);
+  return `${pass.ids.length} uppgifter · ca ${min} min · ${pts} poäng`;
+}
+function nextPassCard(where) {
+  const nx = makeNextPass();
+  if (!nx.ids.length) return `<section class="card"><p class="eyebrow">Nästa pass</p><b>Alla typer är klara för i dag</b><p class="small soft" style="margin:0">Gör ett prov för att se att det sitter, eller repetera det som kommer tillbaka.</p><div class="actions"><a class="btn primary" href="#/prov">Till provläget</a></div></section>`;
+  return `<section class="card" style="gap:10px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p class="eyebrow">Nästa pass</p><span class="small muted">${passStats(nx)}</span></div>
+    <h3 style="margin:0">${tx(skillTitle(nx.skills))}</h3>
+    <p class="small soft" style="margin:0">Dagens pass räcker inte till alla delar av kapitlet. Det här passet tar typer som du inte har övat på i dag, de som sitter sämst först. Ta gärna en paus innan.</p>
+    <div class="chips">${nx.ids.map((n) => `<span class="chip">${tn(n)}</span>`).join('')}</div>
+    <div class="actions"><button class="btn primary" data-act="next-pass">Starta nästa pass</button>${where === 'done' ? '<a class="btn" href="#/">Inte nu</a>' : ''}</div></section>`;
 }
 function currentPass() {
   if (!S.pass || S.pass.date !== today()) return makePass();
@@ -564,7 +610,7 @@ const ICON = {
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 12;
+const APP_VERSION = 13;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -666,7 +712,7 @@ function heroSvg() {
 function viewHome() {
   const now = new Date();
   const cd = countdown();
-  const tot = totals((p) => !p.dup);
+  const tot = totals((p) => !p.dup && !isInt(p));
   const anyGraded = PARTS.some((p) => graded(p.id));
   const pass = currentPass();
   const sess = S.session && S.session.kind === 'pass' && S.session.started && isoDate(new Date(S.session.started)) === today() ? S.session : null;
@@ -689,11 +735,11 @@ function viewHome() {
     const min = pass.ids.reduce((a, n) => a + taskMin(TASK[n]), 0);
     const pts = pass.ids.reduce((a, n) => { const s = lvlSum(TASK[n]); return a + s.E + s.C + s.A; }, 0);
     const started = sess && sess.ids.join() === pass.ids.join();
-    passCard = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p class="eyebrow">Dagens pass</p><span class="small muted">${pass.ids.length} uppgifter · ca ${min} min · ${pts} poäng</span></div>
+    passCard = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p class="eyebrow">${passName(pass)}</p><span class="small muted">${pass.ids.length} uppgifter · ca ${min} min · ${pts} poäng</span></div>
       <h2 style="font-size:26px">${tx(skillTitle(pass.skills))}</h2>
       <div class="chips">${pass.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${tn(n)}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}" data-act="open-pass" data-n="${n}">${tn(n)}</a>`; }).join('')}</div>
       <div class="actions" style="margin-top:4px"><button class="btn primary" data-act="start-pass">${passDone === pass.ids.length ? 'Passet är klart' : started || passDone ? 'Fortsätt passet' : 'Starta passet'}</button>
-      ${passDone === pass.ids.length ? '<button class="btn" data-act="new-pass">Ett pass till</button>' : ''}
+      ${passDone === pass.ids.length ? '<button class="btn" data-act="next-pass">Nästa pass</button>' : ''}
       <span class="small muted">Timern startar med passet: ${S.set.work} min räkning, ${S.set.brk} min paus.</span></div>`;
   }
 
@@ -738,7 +784,7 @@ function viewHome() {
 
 /* ================= Karta ================= */
 function viewMap() {
-  const tot = totals((p) => !p.dup);
+  const tot = totals((p) => !p.dup && !isInt(p));
   const miss = missCounts();
   const col = (g) => `<div class="mapcol"><p class="eyebrow">${g + 1} · ${GROUPS[g]}</p>${SKILLS.filter((s) => s.g === g).map((s) => {
     const i = skillInfo(s.id);
@@ -798,7 +844,7 @@ function viewList() {
     const first = t.parts[0];
     const what = t.i ? t.i + ' ' + (t.parts.length > 1 ? '(' + t.parts.length + ' delar)' : '') : first.q;
     const dup = allDup(t) ? '<span class="chip">Samma som ' + pn(t.parts[0].dup) + '</span>' : '';
-    return `<a class="trow" href="#/u/${t.n}"><span class="num">${t.np ? `<small>NP</small>${t.np}` : t.n}</span><span class="what">${tx(what)}</span>${dup}${(S.tasks[t.n] || {}).flag ? '<span class="chip orange">Osäker</span>' : ''}${stTxt[taskStatus(t)]}${lvlChips(t)}</a>`;
+    return `<a class="trow" href="#/u/${t.n}"><span class="num">${t.np ? `<small>NP</small>${t.np}` : t.n}</span><span class="what">${tx(what)}</span>${dup}${t.parts.some((p) => p.integ) ? `<span class="chip orange">${hasInt(t) ? 'Integral' : 'Primitiv funktion'}</span>` : ''}${(S.tasks[t.n] || {}).flag ? '<span class="chip orange">Osäker</span>' : ''}${stTxt[taskStatus(t)]}${lvlChips(t)}</a>`;
   }).join('') || '<div class="empty">Inga uppgifter matchar filtret.</div>'}</div></div>`;
   render('#/uppgifter', html);
 }
@@ -894,7 +940,7 @@ function viewTask(n) {
   const pts = lvlSum(t);
   const ptsTxt = LV.filter((l) => pts[l]).map((l) => `${l} ${pts[l]} p`).join(', ');
   const backHref = sess ? sess.back : '#/uppgifter';
-  const backTxt = sess ? (sess.kind === 'pass' ? 'Dagens pass' : sess.title) : 'Uppgifter';
+  const backTxt = sess ? (sess.kind === 'pass' ? passName(S.pass) : sess.title) : 'Uppgifter';
   // Ett streck per uppgift i passet. Strecken är länkar, och den uppgift du är på syns tydligast.
   const stTxt = { ok: 'klar', part: 'delvis klar', new: 'inte gjord' };
   const progress = sess ? `<nav class="progress" aria-label="Uppgifter i passet">${sess.ids.map((m, i) => {
@@ -954,6 +1000,7 @@ function partHtml(p) {
   const paper = S.mode === 'paper';
   const showAns = o.reveal || o.ok || (paper && o.reveal);
   let body = '';
+  if (p.integ) body += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${integChip(p)}<span class="small muted">${p.integ === 'int' ? 'Kommer inte på derivataprovet. Hoppa gärna över den.' : 'Löses med derivata: visa att derivatan blir rätt funktion.'}</span></div>`;
   if (p.dup) body += `<span class="chip" style="align-self:flex-start">Samma som ${pn(p.dup)}${partFull(p.dup) ? ', redan klar' : ''}</span>`;
   if (!paper && p.F.length) {
     body += p.F.map((f, fi) => {
@@ -1106,12 +1153,14 @@ function viewDone() {
   if (!sess) return go('#/');
   const done = sess.ids.filter((n) => taskStatus(TASK[n]) === 'ok');
   const open = sess.ids.filter((n) => taskStatus(TASK[n]) !== 'ok');
+  const isPass = sess.kind === 'pass';
   const html = `<div class="wrap" style="max-width:760px">
-    <section class="card" style="gap:14px"><p class="eyebrow">${esc(sess.kind === 'pass' ? 'Dagens pass' : sess.title)}</p>
+    <section class="card" style="gap:14px"><p class="eyebrow">${esc(sess.kind === 'pass' ? passName(S.pass) : sess.title)}</p>
       <h1>${open.length ? 'Bra kämpat!' : 'Snyggt, allt klart!'}</h1>
       <p class="soft" style="margin:0">Du klarade ${done.length} av ${sess.ids.length} uppgifter helt. ${open.length ? 'De andra kommer tillbaka i repetitionen, så att du får en ny chans.' : 'De kommer tillbaka om några dagar för att fastna.'}</p>
       ${open.length ? `<div class="chips">${open.map((n) => `<a class="chip half" href="#/u/${n}">${tn(n)}</a>`).join('')}</div>` : ''}
-      <div class="actions"><a class="btn primary" href="#/">Till I dag</a><a class="btn" href="#/karta">Se kartan</a></div></section></div>`;
+      <div class="actions">${isPass ? '' : '<a class="btn primary" href="#/">Till I dag</a>'}<a class="btn" href="#/karta">Se kartan</a></div></section>
+    ${isPass ? nextPassCard('done') : ''}</div>`;
   render('#/', html);
 }
 
@@ -1121,7 +1170,7 @@ function pickExam(cfg) {
   const budget = cfg.len / 2;
   const target = { E: budget * cfg.mix[0] / 100, C: budget * cfg.mix[1] / 100, A: budget * cfg.mix[2] / 100 };
   // Med räknaren låst tas inte NP-uppgifter från Del C med, där digitala verktyg är tillåtna.
-  let cands = TASKS.filter((t) => !allDup(t) && inSrc(t, cfg.src) && !(cfg.locked && t.del === 'C'));
+  let cands = TASKS.filter((t) => !allDup(t) && !hasInt(t) && inSrc(t, cfg.src) && !(cfg.locked && t.del === 'C'));
   if (cfg.unsolved) { const c2 = cands.filter((t) => taskStatus(t) !== 'ok'); if (c2.length) cands = c2; }
   const r = rng(cfg.seed || 1);
   cands = cands.map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t);
@@ -1165,7 +1214,7 @@ function mixSummary(cfg) {
   const short = x.total < cfg.len / 2 * 0.8;
   return `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px" aria-hidden="true">${LV.map((l) => x.sum[l] ? `<div style="flex:${x.sum[l]};background:var(--${l})"></div>` : '').join('')}</div>
     <div style="display:flex;gap:18px;font-size:14px;flex-wrap:wrap">${LV.map((l) => `<span><b style="color:var(--${l})">${x.sum[l]}</b> ${l}-poäng</span>`).join('')}</div>
-    <div class="small soft" style="display:flex;flex-direction:column;gap:4px"><span>${x.ids.length} uppgifter: ${x.ids.join(', ')}</span><span>Tid: ${x.dur} min, ca 2 min per poäng</span>
+    <div class="small soft" style="display:flex;flex-direction:column;gap:4px"><span>${x.ids.length} uppgifter: ${x.ids.map(tn).join(", ")}</span><span>Tid: ${x.dur} min, ca 2 min per poäng</span>
     ${short ? `<span style="color:var(--yellow)">Det finns inte fler uppgifter med den här fördelningen${cfg.unsolved ? ' som du inte redan klarat' : ''}, så provet blir kortare.</span>` : ''}</div>`;
 }
 function viewExamSetup() {
@@ -1615,7 +1664,7 @@ document.addEventListener('click', (e) => {
     case 'quick': startSession('quick', 'Snabbkoll', QUICK.slice(), '#/'); break;
     case 'start-pass': {
       const pass = currentPass();
-      if (!S.session || S.session.ids.join() !== pass.ids.join()) S.session = { kind: 'pass', title: 'Dagens pass', ids: pass.ids, back: '#/', started: Date.now() };
+      if (!S.session || S.session.ids.join() !== pass.ids.join()) S.session = { kind: 'pass', title: passName(pass), ids: pass.ids, back: '#/', started: Date.now() };
       save();
       const firstOpen = pass.ids.find((n) => taskStatus(TASK[n]) !== 'ok');
       if (firstOpen == null) { go('#/klart'); break; }
@@ -1623,7 +1672,16 @@ document.addEventListener('click', (e) => {
       go('#/u/' + firstOpen);
       break;
     }
-    case 'open-pass': { const pass = currentPass(); if (!sessionFor(+el.dataset.n)) { S.session = { kind: 'pass', title: 'Dagens pass', ids: pass.ids, back: '#/', started: Date.now() }; save(); } break; }
+    case 'open-pass': { const pass = currentPass(); if (!sessionFor(+el.dataset.n)) { S.session = { kind: 'pass', title: passName(pass), ids: pass.ids, back: '#/', started: Date.now() }; save(); } break; }
+    case 'next-pass': {
+      S.pass = makeNextPass();
+      if (!S.pass.ids.length) { save(); route(); break; }
+      S.session = { kind: 'pass', title: passName(S.pass), ids: S.pass.ids, back: '#/', started: Date.now() };
+      save();
+      if (!(S.timer && S.timer.running)) startTimer('pass');
+      go('#/u/' + S.pass.ids[0]);
+      break;
+    }
     case 'new-pass': {
       const old = S.pass ? S.pass.ids : [];
       makePass();

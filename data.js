@@ -8,7 +8,9 @@
      list   flera tal i valfri ordning
      choice flerval, v = rätt index
      anti   en funktion vars derivata ska vara v
-   Poäng (p): ['EP', 'text'] = nivå E, förmåga P. */
+   Poäng (p): ['EP', 'text'] = nivå E, förmåga P.
+   integ: 'int'  = kräver integraler, hör inte till derivatakapitlet. Tas inte med i pass och prov.
+          'prim' = använder primitiva funktioner men löses med derivata. Märks men tas med. */
 
 const R = String.raw;
 
@@ -126,14 +128,7 @@ const SKILLS = [
       R`Läs ut vad $x$ och $y$ betyder och vilken enhet de har.`,
       R`"Hur snabbt", "ökar med" och "förändras" betyder derivata: beräkna $y'$ i rätt punkt.`,
       'Största eller minsta värde: derivera, sätt derivatan till noll och kontrollera. Svara med enhet och i ord.'],
-    miss: 'Svarar med funktionsvärdet när frågan gäller förändringshastigheten, eller glömmer enheten.' },
-  { id: 'graph', g: 4, name: 'Derivata och grafer', long: R`Derivata och grafer`,
-    sheet: R`Inget på formelbladet. $f'(a)$ är lutningen på tangenten i $x=a$.`,
-    recipe: [
-      R`Där $f$ växer är $f'>0$, där $f$ avtar är $f'<0$, och i toppar och dalar är $f'=0$.`,
-      'Lutning ur en graf: välj två tydliga punkter på tangenten och räkna Δy/Δx.',
-      R`Arean under grafen till $f$ ger hur mycket $g$ ändras om $g'=f$.`],
-    miss: 'Blandar ihop funktionens värde med dess lutning.' }
+    miss: 'Svarar med funktionsvärdet när frågan gäller förändringshastigheten, eller glömmer enheten.' }
 ];
 
 const GROUPS = ['Grundregler', 'Regler', 'Använda derivatan', 'Undersöka funktioner', 'A-nivå'];
@@ -636,7 +631,7 @@ const TASKS = [
     s: [R`$(2x-3)^5=1$ ger $2x-3=1$, alltså $x=2$. Punkten är $(2,\,1)$.`, R`$f'(x)=5(2x-3)^4\cdot2=10(2x-3)^4$`, R`$k=f'(2)=10\cdot1^4=10$`, R`$y-1=10(x-2)$ ger $y=10x-19$`], a: R`$y=10x-19$` }] },
 
 { n: 77, np: 23, del: 'B', parts: [
-  { k: 'trig', q: R`Visa att $g(x)=\sin^4 x$ är en primitiv funktion till $f(x)=2\sin^2 x\cdot\sin 2x$.`,
+  { integ: 'prim', k: 'trig', q: R`Visa att $g(x)=\sin^4 x$ är en primitiv funktion till $f(x)=2\sin^2 x\cdot\sin 2x$.`,
     F: [{ t: 'expr', v: '4sin(x)^3cos(x)', l: R`$g'(x)=$` }],
     p: [['CR', R`Godtagbar ansats, t.ex. deriverar $g(x)$ korrekt`], ['CR', 'Med ett i övrigt godtagbart bevis']],
     h: R`$g$ är en primitiv funktion till $f$ om $g'(x)=f(x)$. Derivera $(\sin x)^4$ med kedjeregeln och använd $\sin 2x=2\sin x\cos x$.`,
@@ -664,12 +659,12 @@ const TASKS = [
     a: R`Maximipunkt i $\left(\dfrac1e,\ \dfrac1e\right)$. Minimipunkt saknas.` }] },
 
 { n: 81, np: 27, del: 'B', fig: 'np27', i: R`Figuren visar grafen till en funktion $f$ där $y=f(x)$. En ny funktion $g$ definieras av $g(t)=\displaystyle\int_0^t f(x)\,\mathrm{d}x$ i intervallet $0\le t\le 7\pi$.`, parts: [
-  { L: 'a', k: 'graph', q: R`Undersök för vilket värde på $t$ som funktionen $g$ har sitt minsta värde i intervallet $0\le t\le 7\pi$.`, F: [{ t: 'num', v: '6pi', l: R`$t=$` }],
+  { L: 'a', integ: 'int', k: 'chain', q: R`Undersök för vilket värde på $t$ som funktionen $g$ har sitt minsta värde i intervallet $0\le t\le 7\pi$.`, F: [{ t: 'num', v: '6pi', l: R`$t=$` }],
     p: [['CR', R`Välgrundat resonemang om att arean under grafen ger ett negativt bidrag till integralen, med slutsatsen att integralen antar sitt minsta värde vid $t=6\pi$`]],
     h: R`Integralen minskar så länge $f(x)<0$, alltså så länge grafen ligger under $x$-axeln. Det betyder att $g'(t)=f(t)$.`,
     s: [R`$g'(t)=f(t)$. Där $f<0$ minskar $g$ och där $f>0$ växer $g$.`, R`$f>0$ för $0<t<2\pi$, $f<0$ för $2\pi<t<6\pi$ och $f>0$ för $6\pi<t\le7\pi$.`, R`$g$ växer, minskar och växer igen. Det lokala minimet ligger vid $t=6\pi$.`, R`Jämför med ändpunkten: $g(0)=0$. Arean under $x$-axeln mellan $2\pi$ och $6\pi$ är mycket större än arean ovanför mellan $0$ och $2\pi$, så $g(6\pi)<0$.`, R`Minsta värdet antas för $t=6\pi$.`],
     a: R`$t=6\pi$` },
-  { L: 'b', k: 'graph', q: R`Undersök antalet nollställen till funktionen $g$ i intervallet $\pi\le t\le 7\pi$.`, F: [{ t: 'num', v: '1', l: 'Antal nollställen =' }],
+  { L: 'b', integ: 'int', k: 'chain', q: R`Undersök antalet nollställen till funktionen $g$ i intervallet $\pi\le t\le 7\pi$.`, F: [{ t: 'num', v: '1', l: 'Antal nollställen =' }],
     p: [['AR', R`Välgrundat och nyanserat resonemang om att $g$:s värde går från positivt till negativt men inte når upp till något positivt värde igen, med slutsatsen att $g$ har ett och endast ett nollställe`]],
     h: R`Följ hur $g$ ändras: först kommer en liten area ovanför $x$-axeln, sedan en stor area under, sedan en area ovanför igen. Når $g$ tillbaka till 0?`,
     s: [R`$g(\pi)>0$ och $g$ växer fram till $t=2\pi$, så $g(2\pi)>0$.`, R`Mellan $2\pi$ och $6\pi$ minskar $g$ och blir negativ, eftersom arean under $x$-axeln är mycket större. Där finns ett nollställe.`, R`Mellan $6\pi$ och $7\pi$ växer $g$ igen, men arean ovanför $x$-axeln där (ungefär en triangel med bas $\pi$ och höjd 4, alltså cirka $6$) räcker inte för att lyfta $g$ från $g(6\pi)\approx-22$ upp till 0. $g$ blir alltså inte positiv igen.`, R`$g$ har ett och endast ett nollställe i intervallet.`],
@@ -680,7 +675,7 @@ const TASKS = [
     p: [['CP', R`Godtagbar lösning som leder till att $f'(x)=-x\sin x$`]],
     h: R`Produktregeln på $x\cos x$. Derivera $\sin x$ för sig.`,
     s: [R`$D\,(x\cos x)=1\cdot\cos x+x\cdot(-\sin x)=\cos x-x\sin x$`, R`$D\,\sin x=\cos x$`, R`$f'(x)=\cos x-x\sin x-\cos x=-x\sin x$`], a: R`$f'(x)=\cos x-x\sin x-\cos x=-x\sin x$` },
-  { L: 'b', k: 'prod', q: R`Bestäm $\displaystyle\int_0^{\frac{\pi}{2}} x\sin x\,\mathrm{d}x$.`, F: [{ t: 'num', v: '1', l: 'Integralen =' }],
+  { L: 'b', integ: 'int', k: 'prod', q: R`Bestäm $\displaystyle\int_0^{\frac{\pi}{2}} x\sin x\,\mathrm{d}x$.`, F: [{ t: 'num', v: '1', l: 'Integralen =' }],
     p: [['AB', 'Godtagbar ansats, t.ex. bestämmer korrekt primitiv funktion'], ['AP', 'Med i övrigt godtagbar lösning med korrekt svar']],
     h: R`Enligt a är $D\,(x\cos x-\sin x)=-x\sin x$. Byt tecken så får du en primitiv funktion till $x\sin x$.`,
     s: [R`$F(x)=-(x\cos x-\sin x)=\sin x-x\cos x$ har derivatan $x\sin x$.`, R`$\displaystyle\int_0^{\frac{\pi}{2}} x\sin x\,\mathrm{d}x=\Big[\sin x-x\cos x\Big]_0^{\frac{\pi}{2}}$`, R`$=\left(1-\dfrac{\pi}{2}\cdot0\right)-(0-0)=1$`], a: R`$1$` }] },
@@ -727,7 +722,7 @@ const TASKS = [
     a: R`$e^{-1/2}=\dfrac{1}{\sqrt e}$` }] },
 
 { n: 87, np: 33, del: 'B', parts: [
-  { k: 'ln', q: R`Funktionen $f$ har en primitiv funktion $F(x)=3x\ln x$ och funktionen $g$ har en primitiv funktion $G(x)=x(\ln x)^2+3x$. Bestäm rötterna till ekvationen $f(x)=g(x)$.`,
+  { integ: 'prim', k: 'ln', q: R`Funktionen $f$ har en primitiv funktion $F(x)=3x\ln x$ och funktionen $g$ har en primitiv funktion $G(x)=x(\ln x)^2+3x$. Bestäm rötterna till ekvationen $f(x)=g(x)$.`,
     F: [{ t: 'list', v: ['1', 'e'], l: R`$x=$` }],
     p: [['AP', R`Godtagbar ansats, bestämmer $G'(x)=(\ln x)^2+\frac{2x\ln x}{x}+3$`], ['AP', 'Med i övrigt godtagbar lösning med korrekt svar']],
     h: R`$f=F'$ och $g=G'$. Derivera båda med produktregeln och sätt $t=\ln x$.`,
@@ -856,7 +851,7 @@ const TASKS = [
     a: R`$V=\dfrac{\pi\tan^2 38^\circ}{3}h^3\approx0{,}64h^3$` }] },
 
 { n: 101, np: 47, del: 'C', parts: [
-  { k: 'apply', q: R`Vid odling av en viss bakterie på en odlingsplatta kan tillväxthastigheten av antalet bakterier beskrivas med sambandet $\dfrac{dN}{dt}=\dfrac{1000}{1+0{,}3t}$ där $N$ är antalet bakterier och $t$ är tiden i timmar från odlingens början. Bestäm ökningen av antalet bakterier under de första 8 timmarna.`,
+  { integ: 'int', k: 'apply', q: R`Vid odling av en viss bakterie på en odlingsplatta kan tillväxthastigheten av antalet bakterier beskrivas med sambandet $\dfrac{dN}{dt}=\dfrac{1000}{1+0{,}3t}$ där $N$ är antalet bakterier och $t$ är tiden i timmar från odlingens början. Bestäm ökningen av antalet bakterier under de första 8 timmarna.`,
     F: [{ t: 'num', v: '1000/0.3*ln(3.4)', tol: 0.02, l: 'Ökning =' }],
     p: [['CM', R`Godtagbar ansats, tecknar ett godtagbart uttryck för ökningen, t.ex. $\int_0^8\frac{1000}{1+0{,}3t}\,dt$`], ['CM', 'Med i övrigt godtagbar lösning med godtagbart svar']],
     h: R`Ökningen är integralen av tillväxthastigheten från $t=0$ till $t=8$.`,
@@ -923,7 +918,7 @@ const TASKS = [
     p: [['CPL', R`Godtagbar ansats, t.ex. tecknar kedjeregeln och bestämmer $\frac{dV}{dh}$ eller inser att $\frac{dV}{dt}=3$`], ['CPL', 'Med i övrigt godtagbar lösning som ger svaret 0,051 dm/min']],
     h: R`$\dfrac{dV}{dt}=\dfrac{dV}{dh}\cdot\dfrac{dh}{dt}$ med $\dfrac{dV}{dt}=3$.`,
     s: [R`$V(h)=\dfrac{\pi}{3}(15h^2-h^3)$ ger $\dfrac{dV}{dh}=\dfrac{\pi}{3}(30h-3h^2)=\pi(10h-h^2)$`, R`Vid $h=2{,}5$: $\dfrac{dV}{dh}=\pi(25-6{,}25)=18{,}75\pi\approx58{,}9$`, R`$\dfrac{dh}{dt}=\dfrac{3}{18{,}75\pi}\approx0{,}051$ dm/min`], a: R`$0{,}051$ dm/min` },
-  { L: 'b', k: 'apply', q: R`Genomför Cecilias bestämning av formeln $V(h)=\dfrac{\pi}{3}\left(15h^2-h^3\right)$`, F: [],
+  { L: 'b', integ: 'int', k: 'apply', q: R`Genomför Cecilias bestämning av formeln $V(h)=\dfrac{\pi}{3}\left(15h^2-h^3\right)$`, F: [],
     p: [['APL', R`Godtagbar ansats, t.ex. ställer upp ett korrekt integraluttryck för vattenvolymen, t.ex. $\int_{5-h}^{5}\pi\left(5^2-x^2\right)dx$`], ['APL', R`Med i övrigt godtagbar lösning som leder till $V(h)=\frac{\pi}{3}\left(15h^2-h^3\right)$`]],
     h: R`Se klotet som cirkeln $x^2+y^2=25$ roterad. En skiva på avståndet $x$ från medelpunkten har radien $\sqrt{25-x^2}$.`,
     s: [R`Vattnet fyller den del av klotet som ligger mellan avstånden $5-h$ och $5$ från medelpunkten. En skiva där har arean $\pi(25-x^2)$.`, R`$V(h)=\displaystyle\int_{5-h}^{5}\pi(25-x^2)\,dx=\pi\left[25x-\dfrac{x^3}{3}\right]_{5-h}^{5}$`, R`Övre gränsen: $125-\dfrac{125}{3}=\dfrac{250}{3}$. Undre gränsen: $25(5-h)-\dfrac{(5-h)^3}{3}=\dfrac{250}{3}-5h^2+\dfrac{h^3}{3}$`, R`$V(h)=\pi\left(5h^2-\dfrac{h^3}{3}\right)=\dfrac{\pi}{3}\left(15h^2-h^3\right)$`],
