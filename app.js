@@ -120,7 +120,7 @@ let S = load();
 function fill(s) {
   s.v = 1; s.parts = s.parts || {}; s.tasks = s.tasks || {}; s.days = s.days || []; s.missLog = s.missLog || []; s.exams = s.exams || [];
   s.mode = s.mode || 'type';
-  s.set = Object.assign({ theme: 'glass', work: 25, brk: 5, sound: true }, s.set || {});
+  s.set = Object.assign({ theme: 'glass', work: 25, brk: 5, sound: true, bgDim: 35 }, s.set || {});
   // Frostat glas blev standard 6 dec. Den som inte själv valt tema får det nya.
   if (!s.set.picked) s.set.theme = 'glass';
   s.examCfg = Object.assign({ len: 60, mix: [60, 30, 10], locked: true, unsolved: true, paper: false, seed: 7 }, s.examCfg || {});
@@ -403,7 +403,7 @@ const ICON = {
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 10;
+const APP_VERSION = 11;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -1333,6 +1333,42 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_BAR[t]);
   if (t === 'glass' && !document.querySelector('.scene')) document.body.insertAdjacentHTML('afterbegin', sceneSvg());
+  applyBg();
+}
+
+/* Egen bakgrundsbild. Den sparas för sig (inte i framstegskoden) och bara på den här enheten. */
+const BG_KEY = 'derivera-mera-bg';
+function getBg() { try { return localStorage.getItem(BG_KEY) || ''; } catch (e) { return ''; } }
+function applyBg() {
+  const url = getBg();
+  let el = document.querySelector('.bgimg');
+  document.documentElement.classList.toggle('has-bg', !!url);
+  document.documentElement.style.setProperty('--bgdim', String((S.set.bgDim || 0) / 100));
+  if (!url) { if (el) el.remove(); return; }
+  if (!el) { document.body.insertAdjacentHTML('afterbegin', '<div class="bgimg" aria-hidden="true"></div>'); el = document.querySelector('.bgimg'); }
+  if (el._url !== url) { el.style.backgroundImage = `url("${url}")`; el._url = url; }
+}
+// Bilden görs mindre och sparas som JPEG, så att den får plats i webbläsarens lagring.
+function loadBgFile(file) {
+  if (!file || !/^image\//.test(file.type)) { toast('Välj en bildfil, till exempel JPG eller PNG.'); return; }
+  const src = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(src);
+    let url = '';
+    for (const [max, q] of [[2400, .84], [1800, .8], [1300, .76]]) {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      url = c.toDataURL('image/jpeg', q);
+      if (url.length < 1800000) break;
+    }
+    try { localStorage.setItem(BG_KEY, url); } catch (e) { toast('Bilden fick inte plats. Prova en mindre bild.'); return; }
+    applyBg(); toast('Bakgrundsbilden är sparad.');
+    if (location.hash === '#/installningar') { keepScroll = true; viewSettings(); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(src); toast('Bilden gick inte att öppna. Prova en JPG eller PNG.'); };
+  img.src = src;
 }
 if (sysLight && sysLight.addEventListener) sysLight.addEventListener('change', () => { if (S.set.theme === 'auto') applyTheme(); });
 function sceneSvg() {
@@ -1356,6 +1392,19 @@ function sceneSvg() {
   <path d="M0 860 C300 800 560 900 860 850 S1360 820 1600 870 V1000 H0Z" fill="#0B1424" opacity=".7"/>
   </svg></div>`;
 }
+function bgCard() {
+  const url = getBg();
+  return `<section class="card"><b>Bakgrundsbild</b>
+    <div class="bgset">
+      <div class="bgprev ${url ? '' : 'none'}"${url ? ` style="background-image:url('${url}')"` : ''}>${url ? '' : '<span class="small muted">Ingen egen bild</span>'}</div>
+      <div class="bgside">
+        <p class="small soft" style="margin:0">Välj en egen bild som bakgrund. Den syns bakom appen i alla teman och passar bäst med <b>Frostat glas</b>. Bilden sparas bara på den här enheten och skickas ingenstans.</p>
+        <div class="actions"><button class="btn small primary" data-act="bg-pick">${url ? 'Byt bild' : 'Välj bild'}</button><input type="file" accept="image/*" id="bg-file" hidden>${url ? '<button class="btn small" data-act="bg-clear">Ta bort bilden</button>' : ''}</div>
+      </div>
+    </div>
+    ${url ? `<div class="setrow"><label for="bg-dim">Tona ner bilden</label><div class="bgdim"><input type="range" id="bg-dim" min="0" max="80" step="5" value="${S.set.bgDim}"><span id="bg-dim-v">${S.set.bgDim} %</span></div></div>` : ''}
+  </section>`;
+}
 function viewSettings() {
   const st = S.set;
   const seg = (k, opts, cur) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
@@ -1363,6 +1412,7 @@ function viewSettings() {
   <div><h1>Inställningar</h1><p class="muted" style="margin:4px 0 0">Sparas på den här enheten.</p></div>
   <section class="card"><b>Tema</b>
     <div class="themes">${THEMES.map(([v, t, d]) => `<button class="theme" data-act="set" data-k="theme" data-v="${v}" aria-pressed="${st.theme === v}"><span class="sw sw-${v}"><i></i><i></i></span><b>${t}</b><span class="small muted">${d}</span></button>`).join('')}</div></section>
+  ${bgCard()}
   <section class="card"><b>Pluggtimer</b>
     <div class="setrow"><span>Räkna i</span>${seg('work', [[20, '20 min'], [25, '25 min'], [30, '30 min'], [45, '45 min']], st.work)}</div>
     <div class="setrow"><span>Paus</span>${seg('brk', [[5, '5 min'], [10, '10 min'], [15, '15 min']], st.brk)}</div>
@@ -1550,12 +1600,16 @@ document.addEventListener('click', (e) => {
     case 'code-import':
       try { importCode($('#code-in').value); toast('Klart! Framstegen är inhämtade.'); viewSettings(); } catch (err) { toast('Koden fungerade inte. ' + (err.message || '')); }
       break;
+    case 'bg-pick': { const f = $('#bg-file'); if (f) f.click(); break; }
+    case 'bg-clear': try { localStorage.removeItem(BG_KEY); } catch (err) { /* tomt */ } applyBg(); keepScroll = true; viewSettings(); toast('Bakgrundsbilden är borttagen.'); break;
     case 'reset': if (confirm('Ta bort alla framsteg på den här enheten? Det går inte att ångra.')) { localStorage.removeItem(KEY); S = load(); go('#/'); } break;
   }
 });
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.act === 'flt-k') { listFilter.k = el.value; viewList(); }
+  if (el.id === 'bg-file') { loadBgFile(el.files && el.files[0]); el.value = ''; }
+  if (el.id === 'bg-dim') save();
   if (el.dataset.act === 'cfg') { S.examCfg[el.dataset.k] = el.checked; save(); $('#mixsum').innerHTML = mixSummary(S.examCfg); }
 });
 document.addEventListener('input', (e) => {
@@ -1571,6 +1625,7 @@ document.addEventListener('input', (e) => {
     clearTimeout(el._t); el._t = setTimeout(save, 400);
   }
   if (el.id === 'calc-in') { S.calc.expr = el.value; clearTimeout(el._t); el._t = setTimeout(save, 400); }
+  if (el.id === 'bg-dim') { S.set.bgDim = +el.value; $('#bg-dim-v').textContent = el.value + ' %'; applyBg(); }
 });
 document.addEventListener('keydown', (e) => {
   const el = e.target;

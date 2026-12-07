@@ -322,6 +322,21 @@ textarea.code { width: 100%; min-height: 90px; padding: 10px 12px; border-radius
 html[data-theme="glass"] body { background: #0B1320; }
 html[data-theme="glass"] .scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 html[data-theme="glass"] .scene svg { width: 100%; height: 100%; display: block; }
+/* Egen bakgrundsbild: ersätter landskapet och syns i alla teman. Ett lager i temats färg tonar ner den. */
+.bgimg { display: none; }
+html.has-bg .scene { display: none !important; }
+html.has-bg .bgimg { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #0B1320 center / cover no-repeat; }
+html.has-bg .bgimg::after { content: ""; position: absolute; inset: 0; background: rgb(8, 13, 24); opacity: var(--bgdim, .35); }
+html.has-bg[data-theme="light"] .bgimg::after { background: rgb(242, 245, 249); }
+html.has-bg .app { position: relative; z-index: 1; }
+.bgset { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.bgprev { flex: 0 0 168px; height: 100px; border-radius: 10px; border: 1px solid var(--line2); background: center / cover no-repeat; }
+.bgprev.none { display: grid; place-items: center; background: var(--inner); border-style: dashed; }
+.bgside { flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; }
+.bgside .actions { margin: 0; }
+.bgdim { display: flex; align-items: center; gap: 12px; }
+.bgdim input { width: 180px; accent-color: var(--blue); }
+.bgdim span { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
 html[data-theme="glass"] .app { position: relative; z-index: 1; }
 html[data-theme="glass"] .card, html[data-theme="glass"] .nav, html[data-theme="glass"] .tool, html[data-theme="glass"] .skill, html[data-theme="glass"] .trow,
 html[data-theme="glass"] .tools.open, html[data-theme="glass"] .toolbar, html[data-theme="glass"] .toast, html[data-theme="glass"] .hero {
@@ -409,7 +424,7 @@ html[data-theme="glass"] .updbar { -webkit-backdrop-filter: blur(22px) saturate(
   /* color-scheme: dark gör annars marginalerna mörka på papperet. */
   :root, html[data-theme] { color-scheme: light !important; }
   html, body { background: #FFFFFF !important; }
-  .nav, .toolbar, .tools, .scene, .backlink, .noprint, .updbar, .toast, .sheet-back { display: none !important; }
+  .nav, .toolbar, .tools, .scene, .bgimg, .backlink, .noprint, .updbar, .toast, .sheet-back { display: none !important; }
   body::after { display: none !important; }
   .main { padding: 0 !important; }
   .printdoc { box-shadow: none; padding: 0; max-width: none; border-radius: 0; font-size: 12pt; }
