@@ -436,3 +436,15 @@ html[data-theme="glass"] .updbar { -webkit-backdrop-filter: blur(22px) saturate(
   .answers { break-before: page; }
 }
 @media print { .nav, .toolbar, .tools { display: none !important; } }
+
+/* Svårighet på passen och täckning (v14) */
+.passlvl { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lvlpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lvlpick .seg button { padding: 6px 12px; }
+.cov { display: flex; flex-direction: column; gap: 6px; }
+.cov .bar i { background: var(--blue); }
+
+/* Ledtråd per deluppgift (v14) */
+.hintbox { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: rgba(242, 198, 109, .1); border: 1px solid rgba(242, 198, 109, .35); font-size: 15px; }
+.hintbox b { color: var(--yellow-t); white-space: nowrap; }
+.helpfor { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
