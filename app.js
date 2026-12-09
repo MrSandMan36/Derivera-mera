@@ -101,10 +101,14 @@ TASKS.forEach((t) => {
 PARTS.forEach((p) => { if (p.dup) (DUPS[p.dup] = DUPS[p.dup] || []).push(p.id); });
 const NUMS = TASKS.map((t) => t.n);
 // Uppgifterna från nationella prov lagras som n 55 och uppåt men visas med sina egna nummer, NP 1–57.
-const tn = (n) => (TASK[n] && TASK[n].np ? 'NP ' + TASK[n].np : String(n));
+const tn = (n) => (TASK[n] && TASK[n].np ? 'NP ' + TASK[n].np : TASK[n] && TASK[n].ext ? 'Extra ' + TASK[n].ext : String(n));
 const pn = (id) => { const m = /^(\d+)(.*)$/.exec(String(id)); return m ? tn(+m[1]) + m[2] : String(id); };
-const SRC_N = { ovn: TASKS.filter((t) => !t.np).length, np: TASKS.filter((t) => t.np).length };
-const inSrc = (t, src) => !src || src === 'all' || (src === 'np' ? !!t.np : !t.np);
+// Extrahäftet "Övningar tillämpningar derivata" lagras som n 112 och uppåt och visas som Extra 1–15.
+const srcOf = (t) => (t.np ? 'np' : t.ext ? 'ext' : 'ovn');
+const SRC_N = { ovn: TASKS.filter((t) => srcOf(t) === 'ovn').length, np: TASKS.filter((t) => t.np).length, ext: TASKS.filter((t) => t.ext).length };
+const inSrc = (t, src) => !src || src === 'all' || srcOf(t) === src;
+const SRC_OPTS = [['ovn', 'Övningsprov'], ['np', 'Nationella prov'], ['ext', 'Extrahäfte']];
+const EXT_NAME = 'Extrahäftet: övningar tillämpningar derivata';
 function lvlSum(t, onlyParts) {
   const r = { E: 0, C: 0, A: 0 };
   (onlyParts || t.parts).forEach((p) => p.pts.forEach((x) => r[x.lvl]++));
@@ -377,10 +381,11 @@ function skillSet(k) {
   const fit = TASKS.filter((t) => !allDup(t) && taskFits(t, lvl) && taskSlots(t, lvl, [k]).length);
   const ids = coverage(lvl, [k]).plan;
   const rest = fit.filter((t) => !ids.includes(t.n) && taskStatus(t) !== 'ok');
-  let flip = ids.length ? !TASK[ids[ids.length - 1]].np : false;
+  // Fyll på med uppgifter från en annan källa än den förra, så att det blir omväxling.
   while (ids.length < 3 && rest.length) {
-    const i = Math.max(0, rest.findIndex((t) => !!t.np === flip));
-    ids.push(rest.splice(i, 1)[0].n); flip = !flip;
+    const last = ids.length ? srcOf(TASK[ids[ids.length - 1]]) : '';
+    const i = Math.max(0, rest.findIndex((t) => srcOf(t) !== last));
+    ids.push(rest.splice(i, 1)[0].n);
   }
   if (!ids.length) return fit.slice(0, 5).map((t) => t.n);
   return ids;
@@ -573,6 +578,60 @@ const FIG = {
     g += `<text x="${X(px) + 2}" y="${Y(3) + 24}" font-size="16" font-style="italic" font-family="serif" fill="#111" paint-order="stroke" stroke="#F7F9FC" stroke-width="5">P</text>`;
     return `<svg viewBox="0 0 ${(x1 - x0) * sx} ${(y1 - y0) * sy}" role="img" aria-label="Kurvan y = x + 2 cos x och den vågräta linjen y = 3. De skär varandra i punkten P till höger om kurvans lokala minimum.">${g}</svg>`;
   },
+  /* Figurer för extrahäftet: Extra 4 (n 115), 10 (n 121), 14 (n 125) och 15 (n 126). Extra 5 återanvänder 'np45'. */
+  x4: () => `<svg viewBox="0 0 320 230" role="img" aria-label="En kon med spetsen nedåt. Basradien är 2 m och höjden 10 m. Vatten fyller konens nedre del.">
+<rect width="320" height="230" fill="#fff"/>
+<path d="M123 150 L150 205 L177 150 Z" fill="#9CC6E4"/>
+<ellipse cx="150" cy="150" rx="27" ry="5" fill="#BFDDF0" stroke="#3B4FE0" stroke-width="1.4"/>
+<ellipse cx="150" cy="40" rx="80" ry="12" fill="none" stroke="#111" stroke-width="2"/>
+<line x1="70" y1="40" x2="150" y2="205" stroke="#111" stroke-width="2"/><line x1="230" y1="40" x2="150" y2="205" stroke="#111" stroke-width="2"/>
+<line x1="150" y1="40" x2="230" y2="40" stroke="#111" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="190" y="60" font-size="14" text-anchor="middle" fill="#111">2 m</text>
+<line x1="260" y1="40" x2="260" y2="205" stroke="#111" stroke-width="1.3"/><path d="M260 40 l-4 9 h8z M260 205 l-4 -9 h8z" fill="#111"/>
+<text x="268" y="127" font-size="14" fill="#111">10 m</text>
+<line x1="40" y1="150" x2="40" y2="205" stroke="#111" stroke-width="1.3"/><path d="M40 150 l-4 8 h8z M40 205 l-4 -8 h8z" fill="#111"/>
+<line x1="34" y1="205" x2="150" y2="205" stroke="#555" stroke-dasharray="4 3"/><line x1="34" y1="150" x2="123" y2="150" stroke="#555" stroke-dasharray="4 3"/>
+<text x="18" y="183" font-size="16" font-style="italic" font-family="serif" fill="#111">h</text>
+</svg>`,
+  x10: () => `<svg viewBox="0 0 400 200" role="img" aria-label="Ett rätblock. Toppytan har arean 20 kvadratcentimeter och den högra sidoytan har arean 10 kvadratcentimeter. De två ytorna har en kant gemensam.">
+<rect width="400" height="200" fill="#fff"/>
+<path d="M40 70 L210 70 L290 30 L120 30 Z" fill="#DCE8F5" stroke="#111" stroke-width="2"/>
+<path d="M210 70 L290 30 L290 130 L210 170 Z" fill="#EEF3F8" stroke="#111" stroke-width="2"/>
+<path d="M40 70 L210 70 L210 170 L40 170 Z" fill="none" stroke="#111" stroke-width="2"/>
+<path d="M40 170 L120 130 L290 130 M120 130 L120 30" fill="none" stroke="#555" stroke-width="1.3" stroke-dasharray="6 4"/>
+<line x1="210" y1="70" x2="290" y2="30" stroke="#D32F2F" stroke-width="3.5"/>
+<text x="165" y="56" font-size="15" text-anchor="middle" fill="#111">20 cm²</text>
+<text x="250" y="108" font-size="15" text-anchor="middle" fill="#111">10 cm²</text>
+<text x="296" y="56" font-size="13" fill="#D32F2F">gemensam kant</text>
+</svg>`,
+  x14: () => `<svg viewBox="0 0 320 250" role="img" aria-label="En kon med spetsen uppåt, höjd 10 cm och bottenradie 3 cm. Sand ligger platt i konens nedre del upp till höjden h. Sand rinner in genom spetsen.">
+<rect width="320" height="250" fill="#fff"/>
+<path d="M98 158 L202 158 L225 220 L75 220 Z" fill="#C9A86A"/>
+<ellipse cx="150" cy="158" rx="52" ry="7" fill="#E2C893" stroke="#8A6A2E" stroke-width="1.3"/>
+<line x1="150" y1="20" x2="75" y2="220" stroke="#111" stroke-width="2"/><line x1="150" y1="20" x2="225" y2="220" stroke="#111" stroke-width="2"/>
+<ellipse cx="150" cy="220" rx="75" ry="11" fill="none" stroke="#111" stroke-width="2"/>
+<line x1="150" y1="2" x2="150" y2="14" stroke="#111" stroke-width="1.4"/><path d="M150 20 l-4 -8 h8z" fill="#111"/>
+<line x1="150" y1="220" x2="225" y2="220" stroke="#111" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="188" y="240" font-size="14" text-anchor="middle" fill="#111">3 cm</text>
+<line x1="262" y1="20" x2="262" y2="220" stroke="#111" stroke-width="1.3"/><path d="M262 20 l-4 9 h8z M262 220 l-4 -9 h8z" fill="#111"/>
+<line x1="150" y1="20" x2="268" y2="20" stroke="#555" stroke-dasharray="4 3"/>
+<text x="270" y="124" font-size="14" fill="#111">10 cm</text>
+<line x1="40" y1="158" x2="40" y2="220" stroke="#111" stroke-width="1.3"/><path d="M40 158 l-4 8 h8z M40 220 l-4 -8 h8z" fill="#111"/>
+<line x1="34" y1="158" x2="98" y2="158" stroke="#555" stroke-dasharray="4 3"/><line x1="34" y1="220" x2="75" y2="220" stroke="#555" stroke-dasharray="4 3"/>
+<text x="18" y="194" font-size="16" font-style="italic" font-family="serif" fill="#111">h</text>
+</svg>`,
+  x15: () => `<svg viewBox="0 0 340 280" role="img" aria-label="En kub med sidan s. En pyramid står på kubens botten med spetsen mitt på kubens ovansida. Pyramidens bottenhörn ligger på kubens bottenkanter, på avståndet a från kubens hörn.">
+<rect width="340" height="280" fill="#fff"/>
+<path d="M40 100 L200 100 L280 50 L120 50 Z M40 100 L40 250 L200 250 L200 100 M200 250 L280 200 L280 50" fill="none" stroke="#111" stroke-width="2"/>
+<path d="M40 250 L120 200 L280 200 M120 200 L120 50" fill="none" stroke="#555" stroke-width="1.3" stroke-dasharray="6 4"/>
+<path d="M140 250 L248 220 L180 200 L72 230 Z" fill="#C7CBD1" fill-opacity=".75" stroke="#555" stroke-width="1.3"/>
+<g stroke="#555" stroke-width="1.3"><line x1="160" y1="75" x2="140" y2="250"/><line x1="160" y1="75" x2="248" y2="220"/><line x1="160" y1="75" x2="72" y2="230"/><line x1="160" y1="75" x2="180" y2="200" stroke-dasharray="5 3"/></g>
+<circle cx="160" cy="75" r="3" fill="#111"/>
+<line x1="144" y1="262" x2="196" y2="262" stroke="#111" stroke-width="1.3"/><path d="M140 262 l8 -4 v8z M200 262 l-8 -4 v8z" fill="#111"/>
+<text x="170" y="278" font-size="16" font-style="italic" font-family="serif" text-anchor="middle" fill="#111">a</text>
+<line x1="305" y1="50" x2="305" y2="200" stroke="#111" stroke-width="1.3"/><path d="M305 50 l-4 9 h8z M305 200 l-4 -9 h8z" fill="#111"/>
+<text x="313" y="130" font-size="16" font-style="italic" font-family="serif" fill="#111">s</text>
+</svg>`,
   /* FIG-poster för NP 45, 46, 50, 55, 56 och 57 (n 99, 100, 104, 109, 110, 111).
    NP 52 (n 106) återanvänder befintliga 'f51'. NP 49 och 51 har bara dekorativa bilder (foto, ballonger) och får ingen figur. */
 
@@ -676,6 +735,10 @@ ${arrow(292, T, p)}<text x="300" y="${(T + p) / 2 + 20}" font-size="13" fill="#1
   }
 };
 const FIGTEXT = {
+  x4: 'En kon med spetsen nedåt. Basradien är 2 m och höjden 10 m. Vattnet fyller konens nedre del upp till höjden h.',
+  x10: 'Ett rätblock. Toppytan har arean 20 cm² och den högra sidoytan har arean 10 cm². De två ytorna delar en kant.',
+  x14: 'Den undre konen i timglaset, med spetsen uppåt. Höjden är 10 cm och bottenradien 3 cm. Sanden ligger platt i botten upp till höjden h, och ny sand rinner in genom spetsen.',
+  x15: 'En kub med sidan s. En pyramid med kvadratisk bas står på kubens botten med spetsen mitt på kubens ovansida. Pyramidens fyra bottenhörn ligger på kubens fyra bottenkanter, på avståndet a från kubens hörn (vridet åt samma håll runt om).',
   f48: 'Figuren visar graferna till f och g. Ungefärliga avläsningar: g(0) = 2 och lutningen g′(0) = 2. f(2) = 1 och lutningen f′(2) = −0,5.',
   f51: 'Figuren visar p och q med tangenter i x = 2. p(2) = 3 och tangenten till p går genom (0, −1) och (2, 3). q(2) = −1 och tangenten till q går genom (−1, 0) och (2, −1).',
   np27: 'Figuren visar grafen till f. x-axeln är graderad i π (π, 2π, … 7π). f(0) = 0. Grafen ligger ovanför x-axeln mellan 0 och 2π med ett lågt maximum, ungefär 0,6, vid x = π. Mellan 2π och 6π ligger den under x-axeln med ett djupt minimum, ungefär −3,3, nära x = 4,3π. Efter 6π stiger den brant och är ungefär 3,9 vid x = 7π.',
@@ -703,7 +766,7 @@ const ICON = {
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 14;
+const APP_VERSION = 15;
 const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -926,9 +989,9 @@ function viewList() {
   });
   const stTxt = { ok: '<span class="chip ok">Klar</span>', part: '<span class="chip half">Påbörjad</span>', new: '' };
   const html = `<div class="wrap">
-  <div><h1>Uppgifter</h1><p class="muted" style="margin:4px 0 0">${SRC_N.ovn} uppgifter från övningsprovet och ${SRC_N.np} från gamla nationella prov (NP), med poäng från bedömningen.</p></div>
+  <div><h1>Uppgifter</h1><p class="muted" style="margin:4px 0 0">${SRC_N.ovn} uppgifter från övningsprovet, ${SRC_N.np} från gamla nationella prov (NP) och ${SRC_N.ext} från extrahäftet med tillämpningar (Extra), med poäng från bedömningen.</p></div>
   <div class="filters">
-    <div class="seg" role="group" aria-label="Källa">${[['', 'Alla'], ['ovn', 'Övningsprov'], ['np', 'Nationella prov']].map(([v, t]) => `<button data-act="flt" data-f="src" data-v="${v}" aria-pressed="${f.src === v}">${t}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Källa">${[['', 'Alla'], ...SRC_OPTS].map(([v, t]) => `<button data-act="flt" data-f="src" data-v="${v}" aria-pressed="${f.src === v}">${t}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Nivå">${[['', 'Alla'], ['E', 'E'], ['C', 'C'], ['A', 'A']].map(([v, t]) => `<button data-act="flt" data-f="lvl" data-v="${v}" aria-pressed="${f.lvl === v}">${t}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Status">${[['', 'Alla'], ['open', 'Inte klara'], ['flag', 'Flaggade']].map(([v, t]) => `<button data-act="flt" data-f="st" data-v="${v}" aria-pressed="${f.st === v}">${t}</button>`).join('')}</div>
     <select data-act="flt-k" aria-label="Typ av uppgift" style="padding:8px 12px;border-radius:10px;background:var(--inner);border:1px solid var(--line2)">
@@ -939,7 +1002,7 @@ function viewList() {
     const first = t.parts[0];
     const what = t.i ? t.i + ' ' + (t.parts.length > 1 ? '(' + t.parts.length + ' delar)' : '') : first.q;
     const dup = allDup(t) ? '<span class="chip">Samma som ' + pn(t.parts[0].dup) + '</span>' : '';
-    return `<a class="trow" href="#/u/${t.n}"><span class="num">${t.np ? `<small>NP</small>${t.np}` : t.n}</span><span class="what">${tx(what)}</span>${dup}${t.parts.some((p) => p.integ) ? `<span class="chip orange">${hasInt(t) ? 'Integral' : 'Primitiv funktion'}</span>` : ''}${(S.tasks[t.n] || {}).flag ? '<span class="chip orange">Osäker</span>' : ''}${stTxt[taskStatus(t)]}${lvlChips(t)}</a>`;
+    return `<a class="trow" href="#/u/${t.n}"><span class="num">${t.np ? `<small>NP</small>${t.np}` : t.ext ? `<small>EXTRA</small>${t.ext}` : t.n}</span><span class="what">${tx(what)}</span>${dup}${t.parts.some((p) => p.integ) ? `<span class="chip orange">${hasInt(t) ? 'Integral' : 'Primitiv funktion'}</span>` : ''}${(S.tasks[t.n] || {}).flag ? '<span class="chip orange">Osäker</span>' : ''}${stTxt[taskStatus(t)]}${lvlChips(t)}</a>`;
   }).join('') || '<div class="empty">Inga uppgifter matchar filtret.</div>'}</div></div>`;
   render('#/uppgifter', html);
 }
@@ -1040,16 +1103,17 @@ function viewTask(n) {
   const stTxt = { ok: 'klar', part: 'delvis klar', new: 'inte gjord' };
   const progress = sess ? `<nav class="progress" aria-label="Uppgifter i passet">${sess.ids.map((m, i) => {
     const st = taskStatus(TASK[m]), cls = [st === 'ok' ? 'ok' : st === 'part' ? 'half' : '', m === n ? 'cur' : ''].filter(Boolean).join(' ');
-    const lbl = `Uppgift ${i + 1} av ${sess.ids.length} (${TASK[m].np ? tn(m) : 'nr ' + m}), ${stTxt[st]}`;
+    const lbl = `Uppgift ${i + 1} av ${sess.ids.length} (${TASK[m].np || TASK[m].ext ? tn(m) : 'nr ' + m}), ${stTxt[st]}`;
     return `<a href="#/u/${m}" class="${cls}" title="${lbl}" aria-label="${lbl}"${m === n ? ' aria-current="step"' : ''}></a>`;
   }).join('')}</nav>` : '';
   const html = `<div class="tlayout" style="max-width:1240px;margin:0 auto">
   <div class="tcol">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><a href="${backHref}" data-act="back">← ${esc(backTxt)}</a><span class="small muted">${sess ? `Uppgift ${idx + 1} av ${sess.ids.length}` : (t.np ? `NP-uppgift ${t.np} av ${SRC_N.np}` : `Uppgift ${n} av ${SRC_N.ovn}`)}</span></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><a href="${backHref}" data-act="back">← ${esc(backTxt)}</a><span class="small muted">${sess ? `Uppgift ${idx + 1} av ${sess.ids.length}` : (t.np ? `NP-uppgift ${t.np} av ${SRC_N.np}` : t.ext ? `Extrahäftet, uppgift ${t.ext} av ${SRC_N.ext}` : `Uppgift ${n} av ${SRC_N.ovn}`)}</span></div>
     ${progress}
     <section class="card" style="gap:14px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <h2 style="margin-right:6px">Uppgift ${tn(n)}</h2>
+        ${t.ext ? `<span class="chip ext" title="${EXT_NAME}. Digitala verktyg är tillåtna.">Extrahäfte</span>` : ''}
         ${skills.map((k) => `<span class="chip">${tx(SKILL[k].name)}</span>`).join('')}
         ${lvlChips(t)}
         <span class="small muted" style="margin-left:auto">Provtempo ca ${taskMin(t)} min</span>
@@ -1222,7 +1286,7 @@ function aiText(t) {
   lines.push('Jag pluggar inför ett prov i Matte 4 (derivata, Matematik 5000 kapitel 2). På provet får man använda miniräknare och Skolverkets formelblad, men inga grafritande verktyg.');
   lines.push('');
   const pts = lvlSum(t);
-  lines.push(`Uppgift ${tn(t.n)}${t.np ? ' (nationellt prov)' : ''} (${LV.filter((l) => pts[l]).map((l) => l + ' ' + pts[l] + ' p').join(', ')}; ${taskSkills(t).map((k) => plain(SKILL[k].long)).join(', ')}):`);
+  lines.push(`Uppgift ${tn(t.n)}${t.np ? ' (nationellt prov)' : t.ext ? ' (extrahäfte med tillämpningsuppgifter, räknare tillåten)' : ''} (${LV.filter((l) => pts[l]).map((l) => l + ' ' + pts[l] + ' p').join(', ')}; ${taskSkills(t).map((k) => plain(SKILL[k].long)).join(', ')}):`);
   if (t.i) lines.push(plain(t.i));
   if (t.fig) lines.push(FIGTEXT[t.fig]);
   t.parts.forEach((p) => {
@@ -1341,9 +1405,9 @@ function viewExamSetup() {
       </div>
       <div class="chips">${MIXES.map(([n, m]) => `<button class="chip ${m.join() === cfg.mix.join() ? 'blue' : ''}" style="border:0;cursor:pointer" data-act="cfg-mix" data-v="${m.join(',')}">${n}</button>`).join('')}</div>
       <p class="eyebrow" style="margin-top:10px">3 · Vilka uppgifter?</p>
-      <div class="seg" role="group" aria-label="Uppgifter från" style="width:auto;align-self:flex-start">${[['all', 'Alla'], ['ovn', 'Övningsprovet'], ['np', 'Nationella prov']].map(([v, t]) => `<button data-act="cfg-src" data-v="${v}" aria-pressed="${(cfg.src || 'all') === v}">${t}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Uppgifter från" style="width:auto;align-self:flex-start;flex-wrap:wrap">${[['all', 'Alla'], ...SRC_OPTS].map(([v, t]) => `<button data-act="cfg-src" data-v="${v}" aria-pressed="${(cfg.src || 'all') === v}">${t}</button>`).join('')}</div>
       <p class="eyebrow" style="margin-top:10px">4 · Upplägg</p>
-      <label class="check"><input type="checkbox" data-act="cfg" data-k="locked" ${cfg.locked ? 'checked' : ''}><span><b>Utan räknare</b><br><span class="small muted">Räknaren i appen är låst. Övningsprovet är skrivet som en Del A. Från nationella prov tas bara Del A och B med, där räknare inte är tillåten.</span></span></label>
+      <label class="check"><input type="checkbox" data-act="cfg" data-k="locked" ${cfg.locked ? 'checked' : ''}><span><b>Utan räknare</b><br><span class="small muted">Räknaren i appen är låst. Övningsprovet är skrivet som en Del A. Från nationella prov tas bara Del A och B med, där räknare inte är tillåten. Extrahäftet hoppas över, eftersom räknare är tillåten där.</span></span></label>
       <label class="check"><input type="checkbox" data-act="cfg" data-k="unsolved" ${cfg.unsolved ? 'checked' : ''}><span><b>Bara uppgifter jag inte har klarat</b><br><span class="small muted">Annars blandas alla. Dubbletter som 12 och 36 räknas som en.</span></span></label>
       <label class="check"><input type="checkbox" data-act="cfg" data-k="paper" ${cfg.paper ? 'checked' : ''}><span><b>Bara papper</b><br><span class="small muted">Inga rutor att skriva i. Du bedömer dig själv mot lärarens mall efteråt.</span></span></label>
       <div class="actions" style="padding-top:14px;border-top:1px solid var(--line)"><button class="btn primary" data-act="exam-start">Starta provet</button><a class="btn" href="#/prov/utskrift">Skriv ut provet</a><button class="btn ghost" data-act="cfg-seed">Blanda nya uppgifter</button><span class="small muted">Du kan pausa och fortsätta senare.</span></div>
@@ -1746,7 +1810,7 @@ function viewSettings() {
   <section class="card"><b>Som app på mobilen</b>
     <p class="small soft" style="margin:0">Öppna sidan i Safari (iPhone) eller Chrome (Android) och välj <b>Lägg till på hemskärmen</b>. Då öppnas den i helskärm och fungerar utan nät.</p></section>
   <section class="card"><b>Om uppgifterna</b>
-    <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att ${texHtml("f'(0)=0")}), 28c, 33 och 47 (ändpunkterna). Uppgifterna NP 1–${SRC_N.np} kommer från gamla nationella prov med bedömningsanvisningar, sammanställda av läraren.</p>
+    <p class="small soft" style="margin:0">Uppgifterna och bedömningen kommer från klassens övningsprov till kapitel 2 i Matematik 5000. Lösningarna i appen är skrivna på nytt. Där lösningsförslaget hade fel är det rättat: 27 (saknat x och visat att ${texHtml("f'(0)=0")}), 28c, 33 och 47 (ändpunkterna). Uppgifterna NP 1–${SRC_N.np} kommer från gamla nationella prov med bedömningsanvisningar, sammanställda av läraren. Extra 1–${SRC_N.ext} kommer från extrahäftet "Övningar tillämpningar derivata" med dess bedömningsanvisningar. Extra 1 och 5 är samma som NP 39 och 45.</p>
     <p class="small muted" style="margin:0">Dela bara länken med klassen. Uppgifterna får inte spridas vidare.</p></section>
   <section class="card"><b>Börja om</b><p class="small soft" style="margin:0">Tar bort alla dina framsteg på den här enheten.</p><div class="actions"><button class="btn small" data-act="reset">Nollställ allt</button></div></section>
   <p class="small muted" style="text-align:center;margin:0">Derivera mera · version ${APP_VERSION}</p>

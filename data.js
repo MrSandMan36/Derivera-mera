@@ -9,6 +9,7 @@
      choice flerval, v = rätt index
      anti   en funktion vars derivata ska vara v
    Poäng (p): ['EP', 'text'] = nivå E, förmåga P.
+   ext:   nummer i extrahäftet "Övningar tillämpningar derivata" (visas som Extra 1–15).
    integ: 'int'  = kräver integraler, hör inte till derivatakapitlet. Tas inte med i pass och prov.
           'prim' = använder primitiva funktioner men löses med derivata. Märks men tas med. */
 
@@ -937,7 +938,132 @@ const TASKS = [
     p: [['AB', R`Godtagbar ansats, bestämmer $g'(x)$ korrekt, $g'(x)=2\cdot f(x)\cdot f'(x)$`]],
     h: R`Kedjeregeln: $g'(x)=2f(x)\cdot f'(x)$. Läs av $f(1)$ och lutningen i $x=1$ med en tangent.`,
     s: [R`$g'(x)=2f(x)\cdot f'(x)$, så $g'(1)=2f(1)\cdot f'(1)$`, R`Ur grafen: $f(1)=3$.`, R`En tangent i $x=1$ har lutningen ungefär 2, alltså $f'(1)\approx2$.`, R`$g'(1)\approx2\cdot3\cdot2=12$. Svar mellan 9 och 14 godtas.`],
-    a: R`$g'(1)\approx12$ (mellan 9 och 14)` }] }
+    a: R`$g'(1)\approx12$ (mellan 9 och 14)` }] },
+
+/* ---- Extrahäftet: "Övningar tillämpningar derivata" (15 uppgifter, Del B, digitala verktyg tillåtna).
+   Lagras som n 112–126 med ext 1–15 och visas som "Extra 1–15". Poängen följer häftets bedömningsanvisningar.
+   Extra 1 är samma som NP 39 och Extra 5 samma som NP 45. ---- */
+{ n: 112, ext: 1, del: 'C', parts: [
+  { k: 'apply', dup: '93', q: R`Under ett dygn i juli mättes temperaturen i Haparanda. Enligt en förenklad modell kan temperaturen under detta dygn beskrivas med sambandet $y=15+5\sin 0{,}26x$ där $y$ °C är temperaturen och $x$ är antalet timmar efter klockan 08.00. Bestäm förändringshastigheten för temperaturen när klockan är 12.00.`,
+    F: [{ t: 'num', v: '0.658', l: R`$y'(4)\approx$`, ph: 'Ett tal i °C/h, t.ex. 1,23' }],
+    p: [['EM', R`Godtagbar ansats, t.ex. inser att $y'(4)$ ska bestämmas`], ['EM', 'Med i övrigt godtagbar lösning med godtagbart svar']],
+    h: R`Klockan 12.00 är $x=4$. Bestäm $y'(4)$. Räknaren ska stå på radianer.`,
+    s: [R`Klockan 12.00 är 4 timmar efter 08.00, så $x=4$.`, R`$y'(x)=5\cdot0{,}26\cos 0{,}26x=1{,}3\cos 0{,}26x$`, R`$y'(4)=1{,}3\cos 1{,}04\approx0{,}66$`],
+    a: R`Ca $0{,}66$ °C/h` }] },
+
+{ n: 113, ext: 2, del: 'C', parts: [
+  { k: 'apply', q: R`En ballongförsäljare fyller sina ballonger med heliumgas. Gasen pumpas in med hastigheten 1 dm³ gas per sekund. Med vilken hastighet växer radien i en klotformad ballong, då radien är 1,5 dm?`,
+    F: [{ t: 'num', v: '1/(9*pi)', tol: 0.002, l: R`$\dfrac{dr}{dt}\approx$`, ph: 'Ett tal i dm/s' }],
+    p: [['EM', 'Betecknar kedjeregeln korrekt'], ['EPL', R`Deriverar $V(r)$ och ersätter värden i kedjeregeln`], ['CPL', 'Med övrig godtagbar lösning och svar']],
+    h: R`Klotets volym är $V=\dfrac{4\pi r^3}{3}$. Kedjeregeln: $\dfrac{dV}{dt}=\dfrac{dV}{dr}\cdot\dfrac{dr}{dt}$, och $\dfrac{dV}{dt}=1$.`,
+    s: [R`$V=\dfrac{4\pi r^3}{3}$ ger $\dfrac{dV}{dr}=4\pi r^2$`, R`Kedjeregeln: $\dfrac{dV}{dt}=\dfrac{dV}{dr}\cdot\dfrac{dr}{dt}$, alltså $1=4\pi\cdot1{,}5^2\cdot\dfrac{dr}{dt}$`, R`$\dfrac{dr}{dt}=\dfrac{1}{9\pi}\approx0{,}035$ dm/s`],
+    a: R`Ca $0{,}035$ dm/s` }] },
+
+{ n: 114, ext: 3, del: 'C', parts: [
+  { k: 'apply', q: R`En kub har sidan $s$ cm. Kubens sidlängd ökar med 0,12 cm/s. Hur snabbt ökar kubens volym när kubens sida är 15 cm?`,
+    F: [{ t: 'num', v: '81', l: R`$\dfrac{dV}{dt}=$`, ph: 'Ett tal i cm³/s' }],
+    p: [['CPL', R`Godtagbar ansats, t.ex. tecknar $\frac{dV}{dt}=\frac{dV}{ds}\cdot\frac{ds}{dt}$ och bestämmer $\frac{dV}{ds}=3s^2$`], ['CP', 'Med i övrigt godtagbar lösning och korrekt svar'], ['CK', 'Lösningen går att följa, är någorlunda fullständig och välstrukturerad, och symbolerna används med viss anpassning till syfte och situation']],
+    h: R`$V=s^3$. Kedjeregeln: $\dfrac{dV}{dt}=\dfrac{dV}{ds}\cdot\dfrac{ds}{dt}$.`,
+    s: [R`$V=s^3$ ger $\dfrac{dV}{ds}=3s^2$`, R`$\dfrac{dV}{dt}=\dfrac{dV}{ds}\cdot\dfrac{ds}{dt}=3s^2\cdot0{,}12=0{,}36s^2$`, R`$s=15$: $\dfrac{dV}{dt}=0{,}36\cdot225=81$ cm³/s`],
+    a: R`$81$ cm³/s` }] },
+
+{ n: 115, ext: 4, del: 'C', fig: 'x4', parts: [
+  { k: 'apply', q: R`En konformad vattenuppsamlare som fångar vatten står uppställd med spetsen nedåt. Den fylls med 30 kubikdecimeter per minut. Konens basradie är 2 meter. Höjden är 10 meter. Hur snabbt ökar vattennivån när den har fyllts upp till 3 meter? Svara exakt.`,
+    F: [{ t: 'num', v: '5/(6*pi)', exact: true, l: R`$\dfrac{dh}{dt}=$`, ph: 'Exakt, i dm/min, t.ex. 2/(3π)' }],
+    p: [['EPL', 'Godtagbar ansats, t.ex. ställer upp en ekvation med kedjeregeln där den sökta förändringshastigheten finns med'], ['CB', 'Godtagbar fortsättning, t.ex. utnyttjar konens likformighet för att bestämma hur radien beror av höjden'], ['APL', 'Med i övrigt godtagbar lösning och korrekt svar']],
+    h: R`Räkna i dm: radien 20 dm, höjden 100 dm. Likformighet ger vattenytans radie $r=0{,}2h$. Teckna $V(h)$ och använd kedjeregeln.`,
+    s: [R`Allt i dm: konen har radien 20 dm och höjden 100 dm. Likformighet: $\dfrac{r}{h}=\dfrac{20}{100}$, så $r=0{,}2h$.`, R`$V=\dfrac{\pi r^2h}{3}=\dfrac{\pi(0{,}2h)^2h}{3}=\dfrac{0{,}04\pi h^3}{3}$, så $\dfrac{dV}{dh}=0{,}04\pi h^2$`, R`$h=3$ m $=30$ dm: $\dfrac{dV}{dh}=0{,}04\pi\cdot900=36\pi$`, R`$\dfrac{dV}{dt}=\dfrac{dV}{dh}\cdot\dfrac{dh}{dt}$ ger $30=36\pi\cdot\dfrac{dh}{dt}$, alltså $\dfrac{dh}{dt}=\dfrac{30}{36\pi}=\dfrac{5}{6\pi}$ dm/min`],
+    a: R`$\dfrac{5}{6\pi}$ dm/min`, note: R`Samma hastighet i meter är $\dfrac{1}{12\pi}$ m/min. Skriv svaret i dm/min här.` }] },
+
+{ n: 116, ext: 5, del: 'C', fig: 'np45', parts: [
+  { k: 'apply', dup: '99', q: R`Ett företag ska bygga en stuga i en backe i Alperna och vill veta backens lutning. Enligt en förenklad modell kan backens form beskrivas med sambandet $h(x)=4{,}1-\dfrac{5+3e^x}{6+e^x}$ där $h(x)$ är höjden i km över havet och $x$ är sträckan i km i horisontell riktning. Företaget ska bygga stugan på den del av backen som ligger på höjden 1,4 km över havet. Bestäm vilken lutning backen har där stugan ska byggas. Svara med minst två värdesiffror.`,
+    F: [{ t: 'num', v: '-13*(112/3)/(6+112/3)^2', l: 'Lutning =' }],
+    p: [['CM', R`Godtagbar ansats, t.ex. löser ekvationen $h(x)=1{,}4$`], ['CM', 'Med i övrigt godtagbar lösning med godtagbart svar']],
+    h: R`Lös först $h(x)=1{,}4$. Lutningen är $h'$ i den punkten.`,
+    s: [R`$h(x)=1{,}4$ ger $\dfrac{5+3e^x}{6+e^x}=2{,}7$, alltså $5+3e^x=16{,}2+2{,}7e^x$`, R`$0{,}3e^x=11{,}2$ ger $e^x=\dfrac{112}{3}$ och $x\approx3{,}62$`, R`Kvotregeln: $h'(x)=-\dfrac{3e^x(6+e^x)-(5+3e^x)e^x}{(6+e^x)^2}=-\dfrac{13e^x}{(6+e^x)^2}$`, R`$h'(3{,}62)\approx-0{,}26$. Backen lutar alltså nedåt med ungefär $0{,}26$ (26 %).`],
+    a: R`$-0{,}26$`, note: R`Även svaret $0{,}26$ (eller 26 %) godtas på provet.` }] },
+
+{ n: 117, ext: 6, del: 'C', parts: [
+  { k: 'apply', q: R`Ett kubiskt isblock smälter så att kubens sida, $s$, minskar med 2,50 mm/h. Vilken volym har kuben i det ögonblick volymen minskar med 3,60 cm³/h?`,
+    F: [{ t: 'num', v: '4.8^1.5', l: R`$V\approx$`, ph: 'Ett tal i cm³' }],
+    p: [['CPL', R`Godtagbar ansats, t.ex. tecknar $\frac{dV}{dt}=\frac{dV}{ds}\cdot\frac{ds}{dt}$ och konstaterar att $\frac{dV}{dt}=-3{,}60$ cm³/h och $\frac{ds}{dt}=-0{,}250$ cm/h`], ['CP', R`Med godtagbar fortsättning, kommer fram till $s=\sqrt{4{,}8}$`], ['CM', R`Med i övrigt godtagbar lösning, där $\frac{dV}{dt}$ och $\frac{ds}{dt}$ är negativa, och korrekt svar`]],
+    h: R`Räkna i cm: $\dfrac{ds}{dt}=-0{,}250$ cm/h. Båda hastigheterna är negativa eftersom kuben krymper. Lös ut $s$ ur kedjeregeln.`,
+    s: [R`$V=s^3$ ger $\dfrac{dV}{ds}=3s^2$. I cm: $\dfrac{ds}{dt}=-0{,}250$ och $\dfrac{dV}{dt}=-3{,}60$`, R`$-3{,}60=3s^2\cdot(-0{,}250)$ ger $s^2=4{,}8$ och $s=\sqrt{4{,}8}\approx2{,}19$ cm`, R`$V=s^3=4{,}8^{1{,}5}\approx10{,}5$ cm³`],
+    a: R`Ca $10{,}5$ cm³` }] },
+
+{ n: 118, ext: 7, del: 'C', parts: [
+  { k: 'apply', q: R`En sfärisk snöboll smälter så att radien minskar med 2,0 mm/h. Med vilken hastighet ändras snöbollens volym då dess radie är 3,0 cm?`,
+    F: [{ t: 'num', v: '-7.2*pi', tol: 0.02, l: R`$\dfrac{dV}{dt}\approx$`, ph: 'Ett tal i cm³/h' }],
+    p: [['CPL', 'Godtagbar ansats, tecknar kedjeregeln i lämpliga variabler samt korrekt uttryck eller värde på en av derivatorna'], ['CPL', 'Med godtagbar lösning och korrekt svar'], ['CK', 'Lösningen går att följa, är någorlunda fullständig och välstrukturerad, och symbolerna används med viss anpassning till syfte och situation']],
+    h: R`$V=\dfrac{4\pi r^3}{3}$ och $\dfrac{dr}{dt}=-0{,}20$ cm/h, negativ eftersom radien minskar.`,
+    s: [R`$\dfrac{dV}{dr}=4\pi r^2$, som vid $r=3{,}0$ är $36\pi$`, R`I cm: $\dfrac{dr}{dt}=-0{,}20$ cm/h`, R`$\dfrac{dV}{dt}=\dfrac{dV}{dr}\cdot\dfrac{dr}{dt}=36\pi\cdot(-0{,}20)=-7{,}2\pi\approx-23$ cm³/h`],
+    a: R`Ca $-23$ cm³/h`, note: 'Svaret är negativt eftersom volymen minskar.' }] },
+
+{ n: 119, ext: 8, del: 'C', parts: [
+  { k: 'apply', q: R`Ett vattenrör i en källare läcker vatten med 5 cm³/s. Antag att vattenpölen som bildas på golvet är cirkulär med den konstanta höjden 0,2 cm. Avdunstningen är försumbar. Hur snabbt ökar pölens radie då radien är 40 cm?`,
+    F: [{ t: 'num', v: '5/(16*pi)', tol: 0.003, l: R`$\dfrac{dr}{dt}\approx$`, ph: 'Ett tal i cm/s' }],
+    p: [['CM', R`Redovisad godtagbar ansats, t.ex. tecknat $\frac{dV}{dt}=\frac{dV}{dr}\cdot\frac{dr}{dt}$ eller motsvarande numerisk lösning`], ['CP', 'Med i övrigt redovisad godtagbar lösning']],
+    h: R`Pölen är en låg cylinder: $V=\pi r^2\cdot0{,}2$.`,
+    s: [R`$V=0{,}2\pi r^2$ ger $\dfrac{dV}{dr}=0{,}4\pi r$, som vid $r=40$ är $16\pi$`, R`$5=16\pi\cdot\dfrac{dr}{dt}$ ger $\dfrac{dr}{dt}=\dfrac{5}{16\pi}\approx0{,}1$ cm/s`],
+    a: R`Ca $0{,}1$ cm/s` }] },
+
+{ n: 120, ext: 9, del: 'C', parts: [
+  { k: 'apply', q: R`Efter ett utsläpp från en båts bränsletank finns en oljefläck på en sjö. Oljefläckens radie ökar med 5,0 cm/s. Hur snabbt ökar oljefläckens area när radien är 1,00 m? Avrunda till närmaste heltal. Endast svar krävs.`,
+    F: [{ t: 'num', v: '1000*pi', l: R`$\dfrac{dA}{dt}\approx$`, ph: 'Ett heltal i cm²/s' }],
+    p: [['CPL', 'Korrekt svar']],
+    h: R`$A=\pi r^2$. Räkna i cm: $r=100$ cm.`,
+    s: [R`$\dfrac{dA}{dr}=2\pi r$, och $r=1{,}00$ m $=100$ cm`, R`$\dfrac{dA}{dt}=2\pi\cdot100\cdot5{,}0=1000\pi\approx3142$ cm²/s`],
+    a: R`Ca $3142$ cm²/s` }] },
+
+{ n: 121, ext: 10, del: 'C', fig: 'x10', parts: [
+  { k: 'maxmin', q: R`I ett rätblock vet vi att två av sidoytorna har areorna 10,0 cm² respektive 20,0 cm², se figuren. Undersök med hjälp av derivata vilka värden som summan av kantlängderna kan anta.`,
+    F: [{ t: 'num', v: '8*sqrt(30)', l: 'Minsta summa =', ph: 'Ett tal i cm, gärna exakt' },
+      { t: 'choice', l: 'Summan av kantlängderna kan vara', o: ['Alla värden större än eller lika med den minsta summan', 'Alla värden mindre än eller lika med en största summa', 'Bara den minsta summan'], v: 0 }],
+    p: [['EM', 'Godtagbar ansats, t.ex. ställer upp ett uttryck för summan av kanternas längd med tre variabler'], ['CPL', 'Med godtagbar fortsättning, t.ex. uttrycker summan av kantlängderna med en variabel'], ['CPL', 'Med godtagbar fortsättning, t.ex. bestämmer extrempunkten för uttrycket'], ['APL', 'Med godtagbar fortsättning, t.ex. verifierar minimum'], ['AR', 'Med godtagbar fortsättning och korrekt slutsats där värdemängden för uttrycket bestäms']],
+    h: R`De två ytorna har en kant $x$ gemensam. De andra kanterna blir $\dfrac{20}{x}$ och $\dfrac{10}{x}$. Ett rätblock har 4 kanter av varje längd.`,
+    s: [R`Kalla den gemensamma kanten $x$. Då är de andra kanterna $\dfrac{20}{x}$ och $\dfrac{10}{x}$.`, R`Summan av alla 12 kanter: $L(x)=4\left(x+\dfrac{20}{x}+\dfrac{10}{x}\right)=4x+\dfrac{120}{x}$, $x>0$`, R`$L'(x)=4-\dfrac{120}{x^2}=0$ ger $x^2=30$, $x=\sqrt{30}$`, R`$L''(x)=\dfrac{240}{x^3}>0$, alltså ett minimum: $L(\sqrt{30})=4\sqrt{30}+\dfrac{120}{\sqrt{30}}=8\sqrt{30}\approx43{,}8$ cm`, R`När $x\to0$ eller $x\to\infty$ växer $L$ obegränsat. Summan kan alltså anta alla värden $L\ge8\sqrt{30}\approx43{,}8$ cm.`],
+    a: R`Alla värden $\ge 8\sqrt{30}\approx43{,}8$ cm` }] },
+
+{ n: 122, ext: 11, del: 'C', parts: [
+  { k: 'apply', q: R`En sfärisk ballong fylls på med 1,1 dm³ gas i sekunden. Med vilken hastighet växer radien i det ögonblick radien är 1,5 dm?`,
+    F: [{ t: 'num', v: '1.1/(9*pi)', tol: 0.002, l: R`$\dfrac{dr}{dt}\approx$`, ph: 'Ett tal i dm/s' }],
+    p: [['CM', 'Godtagbar ansats, t.ex. tecknar en godtagbar ekvation utifrån kedjeregeln'], ['CPL', R`Med godtagbar fortsättning, t.ex. tecknar ett uttryck för derivatan $\frac{dV}{dr}$ korrekt`], ['APL', 'Med i övrigt godtagbar lösning och korrekt svar']],
+    h: R`$V=\dfrac{4\pi r^3}{3}$ och $\dfrac{dV}{dt}=1{,}1$. Lös ut $\dfrac{dr}{dt}$ ur kedjeregeln.`,
+    s: [R`$\dfrac{dV}{dr}=4\pi r^2$, som vid $r=1{,}5$ är $9\pi$`, R`$1{,}1=9\pi\cdot\dfrac{dr}{dt}$ ger $\dfrac{dr}{dt}=\dfrac{1{,}1}{9\pi}\approx0{,}039$ dm/s`],
+    a: R`Ca $0{,}039$ dm/s` }] },
+
+{ n: 123, ext: 12, del: 'C', parts: [
+  { k: 'apply', q: R`En kon med spetsen nedåt fylls med vatten med 2,0 cm³/s. Konens höjd räknas från spetsen och uppåt, och relationen mellan höjd och radie är $r=\dfrac{h}{3}$. Hur fort förändras vattenytans radie när höjden är 6,0 cm?`,
+    F: [{ t: 'num', v: '1/(6*pi)', tol: 0.002, l: R`$\dfrac{dr}{dt}\approx$`, ph: 'Ett tal i cm/s' }],
+    p: [['CPL', R`Godtagbar ansats, t.ex. bestämmer $\frac{dV}{dr}$ korrekt till $12\pi$ eller tecknar $\frac{dr}{dt}=\frac{dV/dt}{dV/dr}$`], ['APL', 'Med i övrigt godtagbar lösning och korrekt svar']],
+    h: R`Det är radien som efterfrågas. Skriv volymen med bara $r$: $h=3r$.`,
+    s: [R`$h=3r$ ger $V=\dfrac{\pi r^2h}{3}=\dfrac{\pi r^2\cdot3r}{3}=\pi r^3$`, R`$\dfrac{dV}{dr}=3\pi r^2$. Vid $h=6{,}0$ är $r=2{,}0$, så $\dfrac{dV}{dr}=12\pi$`, R`$\dfrac{dr}{dt}=\dfrac{2{,}0}{12\pi}=\dfrac{1}{6\pi}\approx0{,}053$ cm/s`],
+    a: R`$\dfrac{2{,}0}{12\pi}\approx0{,}053$ cm/s` }] },
+
+{ n: 124, ext: 13, del: 'C', parts: [
+  { k: 'apply', q: R`I ett glas med konisk form, spetsen nedåt, är basytans diameter lika med höjden. Glaset fylls på med apelsinjuice med hastigheten 3,0 cm³/s. Hur snabbt stiger vätskenivån då vätskedjupet är 6 cm?`,
+    F: [{ t: 'num', v: '1/(3*pi)', tol: 0.005, l: R`$\dfrac{dh}{dt}\approx$`, ph: 'Ett tal i cm/s' }],
+    p: [['AR', R`Godtagbar ansats, t.ex. med hjälp av kedjeregeln att $\frac{dV}{dt}=\frac{dV}{dh}\cdot\frac{dh}{dt}$ eller motsvarande, och visar att det är $\frac{dh}{dt}$ som ska beräknas`], ['CPL', R`Med godtagbar fortsättning, t.ex. tecknar volymen beroende av höjden, $V=\frac{\pi h^3}{12}$ eller motsvarande`], ['AP', 'Med i övrigt godtagbar lösning och korrekt svar']],
+    h: R`Diametern är lika med höjden även för vätskan, så vätskeytans radie är $r=\dfrac{h}{2}$.`,
+    s: [R`$r=\dfrac{h}{2}$ ger $V=\dfrac{\pi r^2h}{3}=\dfrac{\pi h^3}{12}$`, R`$\dfrac{dV}{dh}=\dfrac{\pi h^2}{4}$, som vid $h=6$ är $9\pi$`, R`$\dfrac{dV}{dt}=\dfrac{dV}{dh}\cdot\dfrac{dh}{dt}$ ger $3{,}0=9\pi\cdot\dfrac{dh}{dt}$, alltså $\dfrac{dh}{dt}=\dfrac{1}{3\pi}\approx0{,}106$ cm/s`],
+    a: R`$\dfrac{1}{3\pi}\approx0{,}106$ cm/s` }] },
+
+{ n: 125, ext: 14, del: 'C', fig: 'x14', parts: [
+  { k: 'apply', q: R`Ett timglas har formen av två koner placerade med spetsarna mot varandra. Från den övre konen till den undre rinner sand med hastigheten 1 cm³/s. Figuren visar den undre konen där sanden samlas. Konens höjd är 10 cm och bottenytans radie är 3 cm. Vi antar att sandytan i konen lägger sig helt platt. Hur snabbt ökar sandytans höjd över botten på konen då sandytans höjd är 4 cm över botten?`,
+    F: [{ t: 'num', v: '1/(3.24*pi)', tol: 0.002, l: R`$\dfrac{dh}{dt}\approx$`, ph: 'Ett tal i cm/s' }],
+    p: [['AM', 'Godtagbar ansats, t.ex. tecknar ett uttryck för volymen sand som finns i konen'], ['APL', R`Godtagbar fortsättning, t.ex. tecknar ekvationen $\frac{dV}{dt}=\frac{dV}{dh}\cdot\frac{dh}{dt}$ med korrekt uttryck för $\frac{dV}{dh}$ och $\frac{dV}{dt}$`], ['APL', 'Med godtagbar fortsättning och korrekt svar']],
+    h: R`Sanden är hela konen minus den tomma toppkonen. Toppkonen har höjden $10-h$ och radien $0{,}3(10-h)$.`,
+    s: [R`Den tomma toppkonen har höjden $10-h$ och, enligt likformighet, radien $\dfrac{3}{10}(10-h)$.`, R`$V(h)=\dfrac{\pi\cdot3^2\cdot10}{3}-\dfrac{\pi\,(0{,}3(10-h))^2(10-h)}{3}=30\pi-0{,}03\pi(10-h)^3$`, R`$\dfrac{dV}{dh}=0{,}09\pi(10-h)^2$, som vid $h=4$ är $0{,}09\pi\cdot36=3{,}24\pi$`, R`$1=3{,}24\pi\cdot\dfrac{dh}{dt}$ ger $\dfrac{dh}{dt}=\dfrac{1}{3{,}24\pi}\approx0{,}0982$ cm/s`],
+    a: R`Ca $0{,}0982$ cm/s`, note: R`Snabbare tanke: $\dfrac{dV}{dh}$ är arean av sandytan, $\pi\cdot1{,}8^2=3{,}24\pi$.` }] },
+
+{ n: 126, ext: 15, del: 'C', fig: 'x15', i: R`En pyramid med kvadratisk bas och volymen $V$ skrivs in i en kub med sidlängden $s$ så att dess spets ligger på kubens övre sida. Pyramiden kan roteras så att sträckan $a$ bildas mellan kubens hörn och pyramidens bottenhörn, se figuren.`, parts: [
+  { k: 'extrema', q: R`Lös ekvationen $\dfrac{dV}{da}=0$ och tolka resultatet med hjälp av andraderivata.`,
+    F: [{ t: 'expr', v: 's/2', vars: ['s'], d: [1, 5], l: R`$a=$`, ph: 'Uttryck i s, t.ex. s/3' },
+      { t: 'choice', l: R`För det $a$-värdet är volymen`, o: ['minst', 'störst', 'varken störst eller minst'], v: 0 }],
+    p: [['AM', R`Godtagbar ansats, bestämmer ett uttryck för pyramidens volym uttryckt i $s$ och $a$`], ['APL', R`Med godtagbar fortsättning, deriverar uttrycket och finner $a=\frac{s}{2}$`], ['AR', 'Tar fram andraderivatan och konstaterar att den är positiv, vilket medför att lösningen ger ett minimum för volymen']],
+    h: R`Basens sida är hypotenusan i en rätvinklig triangel med kateterna $a$ och $s-a$. Pyramidens höjd är $s$.`,
+    s: [R`Basens sida $b$ ges av Pythagoras sats: $b^2=a^2+(s-a)^2$`, R`$V(a)=\dfrac{b^2\cdot s}{3}=\dfrac{s}{3}\left(a^2+(s-a)^2\right)$`, R`$\dfrac{dV}{da}=\dfrac{s}{3}\big(2a-2(s-a)\big)=\dfrac{s}{3}(4a-2s)=0$ ger $a=\dfrac{s}{2}$`, R`$\dfrac{d^2V}{da^2}=\dfrac{4s}{3}>0$, alltså ett minimum. Den minsta volymen, $\dfrac{s^3}{6}$, fås när $a$ är hälften så lång som kubens sida.`],
+    a: R`$a=\dfrac{s}{2}$. Andraderivatan $\dfrac{4s}{3}>0$ ger ett minimum för volymen.` }] }
 ];
 
 /* Uppgifter som räcker för en första koll av läget. */

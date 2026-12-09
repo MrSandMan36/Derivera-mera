@@ -448,3 +448,6 @@ html[data-theme="glass"] .updbar { -webkit-backdrop-filter: blur(22px) saturate(
 .hintbox { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: rgba(242, 198, 109, .1); border: 1px solid rgba(242, 198, 109, .35); font-size: 15px; }
 .hintbox b { color: var(--yellow-t); white-space: nowrap; }
 .helpfor { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Etikett för extrahäftet (v15) */
+.chip.ext { background: rgba(178, 140, 255, .16); color: var(--text); border: 1px solid rgba(178, 140, 255, .45); }
