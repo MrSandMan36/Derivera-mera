@@ -251,10 +251,13 @@ function planDays() {
   const learn = days.filter((d) => d < addDays(TEST_DAY, -1));
   const rest = SKILLS.filter((s) => skillInfo(s.id).lvl < 2);
   const per = learn.length ? Math.ceil(rest.length / learn.length) : 0;
+  // Provsimulering dagen före provet bara när allt på vald nivå är täckt. Annars fortsätter passen med det som är kvar.
+  const left = coverage(passLvl()).left;
+  const leftSkills = [...new Set(left.map((k) => k.slice(0, -1)))];
   return days.map((d) => {
     const li = learn.indexOf(d);
     if (d === TEST_DAY) return { d, kind: 'test' };
-    if (li < 0) return { d, kind: 'sim' };
+    if (li < 0) return leftSkills.length ? { d, kind: 'learn', skills: leftSkills, cover: true } : { d, kind: 'sim' };
     const sk = rest.slice(li * per, li * per + per);
     return { d, kind: sk.length ? 'learn' : 'mix', skills: sk.map((s) => s.id) };
   });
@@ -425,6 +428,8 @@ function nextPassCard(where) {
 }
 function currentPass() {
   if (!S.pass || S.pass.date !== today()) return makePass();
+  // Ett sparat simuleringspass byts mot ett vanligt pass om det fortfarande finns typer kvar att täcka.
+  if (S.pass.kind === 'sim' && planDays()[0].kind !== 'sim') return makePass();
   return S.pass;
 }
 function startSession(kind, title, ids, back) {
@@ -761,13 +766,14 @@ const ICON = {
   blad: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   mer: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   inst: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 17h.01"/>',
   calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'
 };
 const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 24 Q14 0 25 24" fill="none" style="stroke:var(--blue)" stroke-width="2.4" stroke-linecap="round"/><path d="M5 12 H23" style="stroke:var(--orange)" stroke-width="2.4" stroke-linecap="round"/><path d="M28 3 L26 9" style="stroke:var(--text)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // Versionen syns i menyn och i inställningarna. Höj den och VERSION i sw.js när du laddar upp ändringar.
-const APP_VERSION = 15;
-const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad'], ['#/installningar', 'inst', 'Inställningar']];
+const APP_VERSION = 17;
+const NAV = [['#/', 'idag', 'I dag'], ['#/karta', 'karta', 'Karta'], ['#/uppgifter', 'lista', 'Uppgifter'], ['#/quiz', 'quiz', 'Quiz'], ['#/prov', 'prov', 'Provläge'], ['#/formelblad', 'blad', 'Formelblad', 'hide-m'], ['#/installningar', 'inst', 'Inställningar']];
 
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function shell(active, inner) {
@@ -828,6 +834,7 @@ function route() {
   if (h === '#/prov/utskrift') return viewPrint();
   if (h.startsWith('#/prov')) return viewExamSetup();
   if (h.startsWith('#/formelblad')) return viewSheet();
+  if (h.startsWith('#/quiz')) return viewQuiz();
   if (h.startsWith('#/mer') || h.startsWith('#/installningar')) return viewSettings();
   if (h.startsWith('#/klart')) return viewDone();
   return viewHome();
@@ -896,7 +903,8 @@ function viewHome() {
       <div class="chips">${pass.ids.map((n) => { const st = taskStatus(TASK[n]); return `<a class="chip ${st === 'ok' ? 'ok' : st === 'part' ? 'half' : ''}" title="${st === 'ok' ? 'Klar' : st === 'part' ? 'Påbörjad, något kvar' : 'Inte gjord'}" aria-label="Uppgift ${tn(n)}, ${st === 'ok' ? 'klar' : st === 'part' ? 'påbörjad' : 'inte gjord'}" href="#/u/${n}" data-act="open-pass" data-n="${n}">${tn(n)}</a>`; }).join('')}</div>
       <div class="actions" style="margin-top:4px"><button class="btn primary" data-act="start-pass">${passDone === pass.ids.length ? 'Passet är klart' : started || passDone ? 'Fortsätt passet' : 'Starta passet'}</button>
       ${passDone === pass.ids.length ? '<button class="btn" data-act="next-pass">Nästa pass</button>' : ''}
-      <span class="small muted">Timern startar med passet: ${S.set.work} min räkning, ${S.set.brk} min paus.</span></div>`;
+      <span class="small muted">Timern startar med passet: ${S.set.work} min räkning, ${S.set.brk} min paus.</span></div>
+      ${plan[0].cover ? `<p class="small soft" style="margin:0">Provet är i morgon, men du har ${plan[0].skills.length} ${plan[0].skills.length === 1 ? 'typ' : 'typer'} kvar att täcka på ${lvlName(passLvl())}. Passen fortsätter tills allt är täckt, sedan kommer provsimuleringen.</p>` : ''}`;
   }
   if (pass.kind !== 'test') passCard += `<div class="passlvl">${lvlSeg('home')}${covLine(passLvl())}</div>`;
 
@@ -931,7 +939,7 @@ function viewHome() {
         ${miss.inner ? `<span class="small soft">Vanligaste missen: glömd inre derivata eller faktor (${miss.inner} gånger).</span>` : ''}`
         : '<p class="muted small" style="margin:0">Här dyker det upp vad du behöver öva mest på, när du har gjort några uppgifter.</p>'}</section>
     <section class="card"><b>Plan till ${esc(WDL[new Date(TEST_DAY + 'T12:00:00').getDay()])}</b>
-      <ul class="clean plan">${plan.slice(0, 7).map((p, i) => `<li class="${i === 0 ? 'now' : ''}"><span class="d">${dayLabel(p.d)}</span><span>${p.kind === 'test' ? 'Prov ' + TEST.at.slice(11, 16).replace(':', '.') : p.kind === 'sim' ? 'Provsimulering 60 min, räkna om fel' : p.kind === 'mix' ? 'Repetition och blandat' : tx(skillTitle(p.skills))}</span></li>`).join('')}</ul></section>
+      <ul class="clean plan">${plan.slice(0, 7).map((p, i) => `<li class="${i === 0 ? 'now' : ''}"><span class="d">${dayLabel(p.d)}</span><span>${p.kind === 'test' ? 'Prov ' + TEST.at.slice(11, 16).replace(':', '.') : p.kind === 'sim' ? 'Provsimulering 60 min, räkna om fel' : p.cover ? `Pass tills alla typer är täckta (${p.skills.length} kvar), sedan provsimulering` : p.kind === 'mix' ? 'Repetition och blandat' : tx(skillTitle(p.skills))}</span></li>`).join('')}</ul></section>
     <section class="card"><b>Dags att repetera</b>
       ${due.length ? `<div class="chips">${due.map((n) => `<a class="chip" href="#/u/${n}">${tn(n)}</a>`).join('')}</div><div class="actions"><button class="btn small" data-act="review">Repetera, ca ${Math.max(2, Math.round(due.reduce((a, n) => a + taskMin(TASK[n]), 0) * 0.7))} min</button></div>`
         : '<p class="muted small" style="margin:0">Inget just nu. Uppgifter du har gjort kommer tillbaka här efter en dag eller två, så att de fastnar.</p>'}</section>
@@ -1326,6 +1334,139 @@ function viewDone() {
       <div class="actions">${isPass ? '' : '<a class="btn primary" href="#/">Till I dag</a>'}<a class="btn" href="#/karta">Se kartan</a></div></section>
     ${isPass ? nextPassCard('done') : ''}</div>`;
   render('#/', html);
+}
+
+/* ================= Quiz =================
+   Flervalsfrågor från quiz.js. En snabbrunda tar en fråga per typ, lätt till svårt. Räknas inte in i kartan. */
+QUIZ.forEach((q, i) => { q.i = i; });
+const QLV = [['mix', 'Alla nivåer'], ['E', 'E'], ['C', 'C'], ['A', 'A']];
+const QKIND = { quick: 'Snabbrunda', all: 'Alla frågor', retry: 'Missade frågor' };
+const PRAISE = ['Rätt!', 'Snyggt!', 'Precis!', 'Helt rätt!', 'Klockrent!'];
+function quizState() { return S.quiz || (S.quiz = { lvl: 'mix', best: {}, run: null }); }
+const quizPool = (lvl) => QUIZ.filter((q) => lvl === 'mix' || q.l === lvl);
+function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function quickPick(pool, r) {
+  const by = {};
+  shuffle(pool.slice(), r).forEach((q) => { if (!by[q.k]) by[q.k] = q; });
+  return Object.values(by).map((q) => q.i);
+}
+function startQuiz(kind, ids) {
+  const qs = quizState();
+  const r = rng(Date.now() % 1000003);
+  const pool = quizPool(qs.lvl);
+  const pick = shuffle(ids ? ids.slice() : kind === 'quick' ? quickPick(pool, r) : pool.map((q) => q.i), r);
+  // Lätt till svårt. Sorteringen är stabil, så ordningen inom en nivå blir slumpad.
+  pick.sort((a, b) => LI[QUIZ[a].l] - LI[QUIZ[b].l]);
+  qs.run = { kind, lvl: kind === 'retry' ? (qs.run && qs.run.lvl) || qs.lvl : qs.lvl, ids: pick, ord: pick.map(() => shuffle([0, 1, 2, 3], r)), ans: [], i: 0, streak: 0, top: 0, done: false };
+  save();
+  keepScroll = false;
+  if (location.hash === '#/quiz') viewQuiz(); else go('#/quiz');
+}
+function quizPick(v) {
+  const run = quizState().run;
+  if (!run || run.done || run.ans[run.i] != null) return;
+  const pick = run.ord[run.i][v], ok = pick === 0;
+  run.ans[run.i] = pick;
+  run.streak = ok ? run.streak + 1 : 0;
+  run.top = Math.max(run.top, run.streak);
+  run.flash = ok ? 'ok' : 'bad';
+  markDay(); save();
+  keepScroll = true; viewQuiz();
+  if (ok && run.streak >= 3 && run.streak % 3 === 0) toast(`${run.streak} rätt i rad!`);
+  const nx = $('#qnext'); if (nx && window.matchMedia('(pointer:fine)').matches) nx.focus({ preventScroll: true });
+}
+function quizScore(run) {
+  const per = { E: [0, 0], C: [0, 0], A: [0, 0] };
+  let got = 0;
+  run.ids.forEach((qi, j) => { const q = QUIZ[qi], ok = run.ans[j] === 0; per[q.l][1]++; if (ok) { per[q.l][0]++; got++; } });
+  return { got, of: run.ids.length, per, missed: run.ids.filter((_, j) => run.ans[j] !== 0) };
+}
+function quizNext() {
+  const qs = quizState(), run = qs.run;
+  if (!run || run.ans[run.i] == null) return;
+  run.i++;
+  if (run.i >= run.ids.length) {
+    run.done = true;
+    const sc = quizScore(run), key = run.kind + '-' + run.lvl, old = qs.best[key];
+    run.record = run.kind !== 'retry' && (!old || sc.got / sc.of > old.got / old.of);
+    if (run.record) qs.best[key] = { got: sc.got, of: sc.of, top: run.top, d: today() };
+  }
+  save(); keepScroll = false; viewQuiz();
+}
+function viewQuiz() {
+  const qs = quizState(), run = qs.run;
+  if (run && !run.done && run.i < run.ids.length) return viewQuizQuestion(run);
+  if (run && run.done) return viewQuizResult(run);
+  return viewQuizStart();
+}
+function viewQuizStart() {
+  const qs = quizState(), pool = quizPool(qs.lvl);
+  const quick = new Set(pool.map((q) => q.k)).size;
+  const best = Object.entries(qs.best).map(([key, b]) => {
+    const [kind, lvl] = key.split('-');
+    return `<li><span>${QKIND[kind]}, ${lvl === 'mix' ? 'alla nivåer' : lvl + '-nivå'}</span><b>${b.got} av ${b.of}</b></li>`;
+  }).join('');
+  const html = `<div class="wrap" style="max-width:820px">
+  <div><h1>Quiz</h1><p class="muted" style="margin:4px 0 0">Snabb repetition av hela kapitlet med ${QUIZ.length} flervalsfrågor. Fyra alternativ, ett är rätt, och du ser förklaringen direkt. Quizet räknas inte in i kartan.</p></div>
+  <section class="card" style="gap:12px">
+    <p class="eyebrow">1 · Nivå</p>
+    <div class="seg" role="group" aria-label="Nivå" style="align-self:flex-start">${QLV.map(([v, t]) => `<button data-act="quiz-lvl" data-v="${v}" aria-pressed="${qs.lvl === v}">${t}</button>`).join('')}</div>
+    <p class="eyebrow" style="margin-top:8px">2 · Hur mycket?</p>
+    <div class="qmode">
+      <button data-act="quiz-start" data-v="quick"><b>Snabbrunda</b><span class="small soft">En fråga från varje typ, lätt till svårt.</span><span class="small muted">${quick} frågor · ca ${Math.max(2, Math.round(quick * 0.6))} min</span></button>
+      <button data-act="quiz-start" data-v="all"><b>Alla frågor</b><span class="small soft">Varje fråga på ${qs.lvl === 'mix' ? 'alla nivåer' : qs.lvl + '-nivå'}. Den stora genomgången.</span><span class="small muted">${pool.length} frågor · ca ${Math.round(pool.length * 0.6)} min</span></button>
+    </div>
+  </section>
+  ${best ? `<section class="card"><b>Bästa resultat</b><ul class="clean qbest">${best}</ul></section>` : ''}
+</div>`;
+  render('#/quiz', html);
+}
+function viewQuizQuestion(run) {
+  const q = QUIZ[run.ids[run.i]], ord = run.ord[run.i], ans = run.ans[run.i], answered = ans != null, ok = ans === 0;
+  const flash = run.flash; delete run.flash;
+  const opts = ord.map((oi, v) => {
+    const cls = !answered ? '' : oi === 0 ? 'ok' : oi === ans ? 'bad' : 'dim';
+    return `<button class="quizopt ${cls}" data-act="quiz-pick" data-v="${v}" ${answered ? 'disabled' : ''} aria-label="Alternativ ${'ABCD'[v]}"><span class="key">${'ABCD'[v]}</span><span>${tx(q.o[oi])}</span>${answered && oi === 0 ? '<span class="mark">✓</span>' : answered && oi === ans ? '<span class="mark">✗</span>' : ''}</button>`;
+  }).join('');
+  const last = run.i === run.ids.length - 1;
+  const html = `<div class="wrap" style="max-width:760px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn small ghost" data-act="quiz-quit" style="padding-left:0">← Avsluta</button>
+    <span class="small muted">${QKIND[run.kind]} · fråga ${run.i + 1} av ${run.ids.length}</span></div>
+  <div class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="${run.ids.length}" aria-valuenow="${run.i + (answered ? 1 : 0)}"><i style="width:${100 * (run.i + (answered ? 1 : 0)) / run.ids.length}%"></i></div>
+  <section class="card qcard ${flash === 'ok' ? 'pop' : flash === 'bad' ? 'shake' : ''}" style="gap:14px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="lvl"><b class="${q.l}">${q.l}</b></span><span class="chip">${tx(SKILL[q.k].name)}</span>
+      ${run.streak >= 2 ? `<span class="chip orange" style="margin-left:auto">${run.streak} rätt i rad</span>` : ''}</div>
+    <div class="qtext qq">${tx(q.q)}</div>
+    <div class="qopts" role="group" aria-label="Svarsalternativ">${opts}</div>
+    ${answered ? `<div class="qexp ${ok ? 'ok' : 'bad'}" role="status"><b>${ok ? PRAISE[run.i % PRAISE.length] : 'Inte riktigt.'}</b><div>${tx(q.e)}</div></div>
+    <div class="actions"><button class="btn primary" id="qnext" data-act="quiz-next">${last ? 'Se resultatet' : 'Nästa fråga →'}</button>${!ok ? `<a class="btn small ghost" href="#/karta" data-act="skill" data-k="${q.k}">Öva på typen</a>` : ''}</div>` : ''}
+  </section>
+  <p class="small muted hint"><span class="hint-kb">Tangentbord: 1–4 eller A–D väljer svar, Enter går vidare.</span><span class="hint-touch">Tryck på ett alternativ.</span></p>
+</div>`;
+  render('#/quiz', html, null, false);
+}
+function viewQuizResult(run) {
+  const sc = quizScore(run), pct = sc.got / sc.of;
+  const head = pct === 1 ? 'Alla rätt!' : pct >= 0.85 ? 'Grymt!' : pct >= 0.65 ? 'Bra jobbat!' : pct >= 0.45 ? 'På god väg' : 'Bra att du testade';
+  const sub = pct === 1 ? 'Du kan hela kapitlet på den här nivån. Prova en svårare nivå eller alla frågor.' : pct >= 0.65 ? 'Det mesta sitter. Titta på förklaringarna nedan till det du missade.' : 'Gå igenom det du missade nedan och öva på de typerna. Kör sedan en ny runda.';
+  const weak = [...new Set(sc.missed.map((qi) => QUIZ[qi].k))];
+  const missed = sc.missed.map((qi) => {
+    const q = QUIZ[qi];
+    return `<div class="qmiss"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lvl"><b class="${q.l}">${q.l}</b></span><span class="small soft">${tx(SKILL[q.k].name)}</span></div>
+      <div class="qtext">${tx(q.q)}</div><div><span class="small muted">Rätt svar: </span>${tx(q.o[0])}</div><div class="small soft">${tx(q.e)}</div></div>`;
+  }).join('');
+  const html = `<div class="wrap" style="max-width:820px">
+  <section class="card" style="gap:14px;align-items:flex-start">
+    <p class="eyebrow">${QKIND[run.kind]} · ${run.lvl === 'mix' ? 'alla nivåer' : run.lvl + '-nivå'}</p>
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="qscore">${sc.got}<span class="muted" style="font-size:.5em"> / ${sc.of}</span></span><h1 style="margin:0">${head}</h1>${run.record ? '<span class="chip green">Nytt rekord</span>' : ''}</div>
+    <p class="soft" style="margin:0">${sub}</p>
+    <div class="chips">${LV.filter((l) => sc.per[l][1]).map((l) => `<span class="chip"><b style="color:var(--${l})">${l}</b>&nbsp;${sc.per[l][0]} av ${sc.per[l][1]}</span>`).join('')}<span class="chip">Längsta svit: ${run.top}</span></div>
+    ${weak.length ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="small muted">Typer att öva på</span><div class="chips">${weak.map((k) => `<a class="chip blue" href="#/karta" data-act="skill" data-k="${k}">${tx(SKILL[k].name)}</a>`).join('')}</div></div>` : ''}
+    <div class="actions">${sc.missed.length ? `<button class="btn primary" data-act="quiz-retry">Gör om de ${sc.missed.length} missade</button>` : ''}<button class="btn ${sc.missed.length ? '' : 'primary'}" data-act="quiz-again">Ny runda</button><button class="btn ghost" data-act="quiz-new">Byt nivå</button></div>
+  </section>
+  ${missed ? `<section class="card"><b>Det här missade du</b>${missed}</section>` : ''}
+</div>`;
+  render('#/quiz', html);
 }
 
 /* ================= Provläge: inställning ================= */
@@ -1790,6 +1931,7 @@ function viewSettings() {
   const seg = (k, opts, cur) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
   const html = `<div class="wrap" style="max-width:860px">
   <div><h1>Inställningar</h1><p class="muted" style="margin:4px 0 0">Sparas på den här enheten.</p></div>
+  <a class="btn show-m" href="#/formelblad" style="align-self:flex-start">${icon('blad', 18)} Öppna formelbladet</a>
   <section class="card"><b>Tema</b>
     <div class="themes">${THEMES.map(([v, t, d]) => `<button class="theme" data-act="set" data-k="theme" data-v="${v}" aria-pressed="${st.theme === v}"><span class="sw sw-${v}"><i></i><i></i></span><b>${t}</b><span class="small muted">${d}</span></button>`).join('')}</div></section>
   ${bgCard()}
@@ -1826,6 +1968,14 @@ document.addEventListener('click', (e) => {
   const pid = el.dataset.pid;
   switch (act) {
     case 'quick': startSession('quick', 'Snabbkoll', QUICK.slice(), '#/'); break;
+    case 'quiz-lvl': quizState().lvl = el.dataset.v; save(); keepScroll = true; viewQuiz(); break;
+    case 'quiz-start': startQuiz(el.dataset.v); break;
+    case 'quiz-pick': quizPick(+el.dataset.v); break;
+    case 'quiz-next': quizNext(); break;
+    case 'quiz-quit': { const qs = quizState(); if (qs.run && !qs.run.done && qs.run.ans.length && !confirm('Avsluta quizet? Rundan sparas inte.')) break; qs.run = null; save(); viewQuiz(); break; }
+    case 'quiz-retry': { const run = quizState().run; if (run) startQuiz('retry', quizScore(run).missed); break; }
+    case 'quiz-again': { const run = quizState().run; startQuiz(run && run.kind !== 'retry' ? run.kind : 'quick'); break; }
+    case 'quiz-new': quizState().run = null; save(); viewQuiz(); break;
     case 'start-pass': {
       const pass = currentPass();
       if (!S.session || S.session.ids.join() !== pass.ids.join()) S.session = { kind: 'pass', title: passName(pass), ids: pass.ids, back: '#/', started: Date.now() };
@@ -2030,6 +2180,12 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !isTyping(el)) {
     const b = $(`[data-nav="${e.key === 'ArrowLeft' ? 'prev' : 'next'}"]`);
     if (b) { e.preventDefault(); b.click(); }
+  }
+  // Quiz: 1–4 eller A–D väljer svar, Enter går vidare.
+  if (location.hash.startsWith('#/quiz') && !isTyping(el) && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    const k = e.key.toLowerCase(), v = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
+    if (v >= 0) { const b = $(`[data-act="quiz-pick"][data-v="${v}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); } }
+    if (e.key === 'Enter' && el.tagName !== 'BUTTON' && el.tagName !== 'A') { const b = $('#qnext'); if (b) { e.preventDefault(); b.click(); } }
   }
   if (e.key === 'Escape') { const t = $('#tools.open'); if (t) { t.classList.remove('open'); $('.sheet-back').classList.remove('open'); } }
 });
